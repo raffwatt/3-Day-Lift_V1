@@ -9,7 +9,7 @@ A complete tracker of every feature request for **`index.html`**. Every update t
 | F01 | **Finalized Day 1, 2, 3 layouts** | `WORKOUT_DATA` defines Sessions A, B, and C with exact blocks, exercises, targets, RIR, and rest durations | Active |
 | F02 | **Weekly Fractional Set Audit tab** | `AUDIT_DATA` rendered in the **Audit** tab (Primary = 1.0, Secondary = 0.5, 2-Set Myo Block = 1.5 effective sets) | Active |
 | F03 | **Mirrored top-left rest timer pill** | `#header-rest-pill` stays visible in the sticky header when the iOS keyboard covers the bottom rest bar | Active |
-| F04 | **`audioSession.type = 'ambient'`** | Configured on boot so timer chimes never pause or duck background music on iOS | Active |
+| F04 | **`audioSession.type = 'ambient'`** | Configured on boot so timer chimes never pause or duck background music on iOS. Chimes play through one shared `AudioContext` (`getAudioCtx()`) that is unlocked on the first tap (`unlockAudio()`), because the rest-end chime fires from a timer and a fresh context per chime can stay silent on iOS | Active |
 | F05 | **No-zoom `16px` (`text-base`) inputs** | All numeric/text inputs use `text-base` to prevent Safari auto-zoom on focus | Active |
 | F06 | **Visual screen flash cue** | `#rest-flash-overlay` pulses sky blue when rest ends and emerald on final set completion (for silent mode) | Active |
 | F07 | **iOS Home Screen (PWA) meta tags** | `apple-mobile-web-app-capable`, `black-translucent` status bar, app title, theme color, safe-area inset | Active |
@@ -26,7 +26,7 @@ A complete tracker of every feature request for **`index.html`**. Every update t
 | F18 | **Screen Wake Lock (`Wake` + auto re-request)** | Manual **Wake** toggle + auto-request on session start + re-request on `visibilitychange` when returning to app | Active |
 | F19 | **HTML escaping (`escapeHtml`)** | Sanitizes substitute names, notes, inputs, and history strings injected into `innerHTML` | Active |
 | F20 | **Myo-rep set labels (`Act` / `Myo`)** | Myo-rep exercises display `Act` and `Myo` instead of `Set 1` / `Set 2` | Active |
-| F21 | **1RM starting-weight & reps guide (BW + 6 Compounds, KG-only equipment rounding)** | `state.oneRm` stores Bodyweight + 6 core compound 1RMs (Bench, Lat Pulldown, Cable Row, Squat, RDL, Shoulder Press) in Audit tab and estimates italic amber starting guides via ratios + Epley formula, subtracting bodyweight for Pull-Ups, Chin-Ups, Dips, and Push-Ups, and snapping weights to realistic kg-only equipment increments (DB: 1 kg ≤10 kg / 2 kg even >10 kg; BB & Cable/Machine: 2.5 kg; Leg Press: 5 kg; BW: 2.5 kg) | Active |
+| F21 | **1RM starting-weight & reps guide (BW + 6 Compounds, KG-only equipment rounding)** | `state.oneRm` stores Bodyweight + 6 core compound 1RMs (Bench, Lat Pulldown, Cable Row, Squat, RDL, Shoulder Press) in Audit tab and estimates italic amber starting guides via ratios + Epley formula, subtracting bodyweight for Pull-Ups, Chin-Ups, Dips, and Push-Ups, and snapping weights to realistic kg-only equipment increments (DB: 1 kg ≤10 kg / 2 kg even >10 kg; BB & Cable/Machine: 2.5 kg; Leg Press: 5 kg; BW: 2.5 kg). Bodyweight movements show no guide until Bodyweight is entered, so a total load is never shown as added weight | Active |
 
 ---
 

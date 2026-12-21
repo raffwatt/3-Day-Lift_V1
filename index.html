@@ -564,12 +564,12 @@
       // Epley formula inverted: weight = est1RM / (1 + reps/30)
       const rawKg = estRm / (1 + reps / 30);
       if (mapping.bwFactor) {
+        // Bodyweight movements need bodyweight to subtract; without it a total-load guide would be wrong
         const bw = parseFloat(state.oneRm && state.oneRm.bodyweight) || 0;
+        if (bw <= 0) return null;
         const effectiveBw = bw * mapping.bwFactor;
-        if (bw > 0) {
-          const addedKg = Math.max(0, roundToEquipment(rawKg - effectiveBw, mapping.eq || 'bw'));
-          return { kg: addedKg, reps };
-        }
+        const addedKg = Math.max(0, roundToEquipment(rawKg - effectiveBw, mapping.eq || 'bw'));
+        return { kg: addedKg, reps };
       }
       const kg = roundToEquipment(rawKg, mapping.eq);
       return { kg, reps };
@@ -720,22 +720,47 @@
       downloadFile(`workout-log-${dateStr}.txt`, buildPlainTextReport(), 'text/plain');
     }
 
+    // One shared AudioContext, unlocked by the first tap. iOS keeps contexts created outside a
+    // user gesture suspended (e.g. the rest-end chime fires from a timer) and caps how many
+    // contexts can exist, so a new context per chime can go silent mid-workout.
+    let audioCtx = null;
+
+    function getAudioCtx() {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return null;
+      if (!audioCtx) audioCtx = new AudioCtx();
+      return audioCtx;
+    }
+
+    function unlockAudio() {
+      try {
+        const ctx = getAudioCtx();
+        if (ctx && ctx.state !== 'running') ctx.resume();
+      } catch (e) {}
+    }
+
+    ['pointerdown', 'touchend', 'click'].forEach(evt => {
+      document.addEventListener(evt, unlockAudio, { passive: true });
+    });
+
     function playChime(times = 1) {
       try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return;
-        const ctx = new AudioCtx();
-        for (let i = 0; i < times; i++) {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(880, ctx.currentTime + i * 0.25);
-          gain.gain.setValueAtTime(0.08, ctx.currentTime + i * 0.25);
-          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.25 + 0.22);
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start(ctx.currentTime + i * 0.25);
-          osc.stop(ctx.currentTime + i * 0.25 + 0.24);
+        const ctx = getAudioCtx();
+        if (ctx) {
+          if (ctx.state !== 'running') ctx.resume();
+          const t0 = ctx.currentTime;
+          for (let i = 0; i < times; i++) {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(880, t0 + i * 0.25);
+            gain.gain.setValueAtTime(0.08, t0 + i * 0.25);
+            gain.gain.exponentialRampToValueAtTime(0.001, t0 + i * 0.25 + 0.22);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(t0 + i * 0.25);
+            osc.stop(t0 + i * 0.25 + 0.24);
+          }
         }
       } catch (e) {}
       if (navigator.vibrate) {
