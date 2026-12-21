@@ -1,0 +1,1239 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="3-Day Lift" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>3-Day Lift — Full-Body Hypertrophy</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #0f172a;
+      color: #f8fafc;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .tnum { font-variant-numeric: tabular-nums; }
+    .safe-header { padding-top: env(safe-area-inset-top, 0px); }
+    .tap-pop:active { transform: scale(0.96); }
+    .set-input:focus { box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35); outline: none; }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] { -moz-appearance: textfield; }
+    @keyframes restFlashPulse {
+      0%, 100% { opacity: 0; }
+      20%, 60% { opacity: 0.45; }
+      40%, 80% { opacity: 0.1; }
+    }
+    .rest-flash-active {
+      animation: restFlashPulse 1.1s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-[#0f172a] text-slate-100 min-h-screen pb-28">
+  <!-- VISUAL SCREEN FLASH OVERLAY (for silent mode on iOS) -->
+  <div id="rest-flash-overlay" class="pointer-events-none fixed inset-0 z-50 bg-sky-400 opacity-0"></div>
+
+  <!-- STICKY HEADER -->
+  <header class="sticky top-0 z-30 bg-[#0f172a]/95 backdrop-blur-md border-b border-slate-800 safe-header">
+    <div class="max-w-3xl mx-auto px-3 pt-3 pb-2.5">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <div class="min-w-0 flex items-center gap-2">
+          <div class="min-w-0">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white truncate">3-Day Lift</h1>
+            <p class="text-[11px] text-slate-400 truncate">30m Full-Body Hypertrophy</p>
+          </div>
+          <!-- Mirrored Rest Timer Pill (stays visible when iOS keyboard covers bottom bar) -->
+          <div id="header-rest-pill" class="hidden shrink-0 items-center gap-1 px-2 py-1 rounded-xl bg-sky-500/20 border border-sky-500/40 text-sky-300 tnum">
+            <span class="w-1.5 h-1.5 rounded-full bg-sky-400 animate-pulse"></span>
+            <span id="header-rest-time" class="text-xs font-extrabold">00:45</span>
+          </div>
+        </div>
+        <!-- Session Timer & Wake Lock -->
+        <div class="flex items-center gap-1.5 shrink-0">
+          <span id="session-timer" class="text-xs font-bold tnum px-2 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-200">00:00</span>
+          <button id="session-toggle-btn" onclick="toggleSessionTimer()" class="tap-pop px-2.5 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs transition">
+            Start
+          </button>
+          <button onclick="resetSessionTimer()" title="Reset timer" class="tap-pop p-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-400 hover:text-white text-xs transition">
+            ↺
+          </button>
+          <button id="wake-lock-btn" onclick="toggleWakeLock()" title="Keep screen awake" class="tap-pop px-2 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 hover:text-white font-bold text-[11px] transition">
+            Wake
+          </button>
+        </div>
+      </div>
+
+      <!-- Day Tabs -->
+      <nav class="grid grid-cols-4 gap-1.5 bg-slate-900/90 p-1 rounded-xl border border-slate-800">
+        <button id="tab-day1" onclick="switchTab('day1')" class="tab-btn py-2 rounded-lg text-xs font-bold transition">Day 1</button>
+        <button id="tab-day2" onclick="switchTab('day2')" class="tab-btn py-2 rounded-lg text-xs font-bold transition">Day 2</button>
+        <button id="tab-day3" onclick="switchTab('day3')" class="tab-btn py-2 rounded-lg text-xs font-bold transition">Day 3</button>
+        <button id="tab-audit" onclick="switchTab('audit')" class="tab-btn py-2 rounded-lg text-xs font-bold transition">Audit</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="max-w-3xl mx-auto px-3 pt-4 space-y-4">
+    <div id="workout-container" class="space-y-4"></div>
+    <div id="audit-container" class="hidden space-y-4"></div>
+  </main>
+
+  <!-- BOTTOM REST TIMER BAR -->
+  <div id="rest-bar" class="hidden fixed bottom-0 inset-x-0 z-40 bg-slate-900/95 backdrop-blur-md border-t border-slate-800 px-3 py-2.5">
+    <div class="max-w-3xl mx-auto flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-sky-400 animate-pulse"></span>
+        <span class="text-xs font-bold text-slate-400">Rest</span>
+        <span id="rest-time-display" class="text-lg font-extrabold text-sky-300 tnum">00:45</span>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button onclick="adjustRest(-15)" class="tap-pop px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200">-15s</button>
+        <button onclick="adjustRest(15)" class="tap-pop px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200">+15s</button>
+        <button onclick="stopRestTimer()" class="tap-pop px-3 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-extrabold">Skip</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SUBSTITUTE EXERCISE MODAL -->
+  <div id="sub-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-slate-900 border border-slate-700 rounded-2xl p-5 shadow-2xl space-y-4">
+      <div class="space-y-1">
+        <h2 class="text-base font-extrabold text-white">Substitute Exercise</h2>
+        <p id="sub-modal-original" class="text-xs text-slate-400"></p>
+      </div>
+      <input
+        id="sub-modal-input"
+        type="text"
+        placeholder="e.g., Lat Pulldown"
+        class="set-input w-full text-base bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-white placeholder-slate-500"
+      />
+      <div class="grid grid-cols-3 gap-2">
+        <button onclick="clearSubstitute()" class="tap-pop py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-rose-300">Reset</button>
+        <button onclick="closeSubModal()" class="tap-pop py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-slate-300">Cancel</button>
+        <button onclick="saveSubstitute()" class="tap-pop py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-xs font-extrabold text-slate-950">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- EXERCISE HISTORY & PB MODAL -->
+  <div id="history-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-slate-900 border border-slate-700 rounded-2xl p-5 shadow-2xl space-y-4 max-h-[80vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-2">
+        <div class="space-y-0.5 min-w-0">
+          <h2 id="history-modal-title" class="text-base font-extrabold text-white truncate">Exercise History</h2>
+          <p id="history-modal-pb" class="text-xs font-semibold text-emerald-400 tnum"></p>
+        </div>
+        <button onclick="closeHistoryModal()" class="tap-pop shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-xs font-bold text-slate-300">✕</button>
+      </div>
+      <div id="history-modal-list" class="space-y-2.5"></div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-sky-500 text-slate-950 text-xs font-extrabold shadow-lg whitespace-nowrap"></div>
+
+  <!-- FINISH WORKOUT CONFIRM MODAL -->
+  <div id="finish-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-slate-900 border border-slate-700 rounded-2xl p-5 shadow-2xl space-y-4">
+      <div class="text-center space-y-1">
+        <div class="text-3xl">🔔</div>
+        <h2 class="text-lg font-extrabold text-white">Finish Workout?</h2>
+        <p class="text-xs text-slate-400">You completed the final set. Save this session and check your PBs?</p>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button onclick="closeFinishModal()" class="tap-pop py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-sm font-bold text-slate-200">No</button>
+        <button onclick="confirmFinishWorkout()" class="tap-pop py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-sm font-extrabold text-slate-950">Yes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- WORKOUT SUMMARY MODAL -->
+  <div id="summary-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-slate-900 border border-slate-700 rounded-2xl p-5 shadow-2xl space-y-4 max-h-[85vh] overflow-y-auto">
+      <div class="text-center space-y-1">
+        <div class="text-3xl">🏆</div>
+        <h2 class="text-lg font-extrabold text-white">Workout Complete!</h2>
+        <p id="summary-subtitle" class="text-xs text-slate-400">Great session.</p>
+      </div>
+      <div id="summary-stats" class="grid grid-cols-3 gap-2 text-center"></div>
+      <div id="summary-pbs" class="space-y-2"></div>
+      <button onclick="closeSummaryModal()" class="tap-pop w-full py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-sm font-extrabold text-slate-950">Close Summary</button>
+    </div>
+  </div>
+
+  <script>
+    // Configure ambient audio so music never pauses/ducks on iOS
+    try {
+      if (navigator.audioSession) {
+        navigator.audioSession.type = 'ambient';
+      }
+    } catch (e) {}
+
+    // Finalized 3-Day Routine Data
+    const WORKOUT_DATA = {
+      day1: {
+        title: 'Day 1: Session A',
+        subtitle: 'Adjustable Bench, Pull-Up Bar, Barbell, DBs & Seated Leg Curl',
+        blocks: [
+          {
+            label: 'Block 1 — Tri-Set (3 rounds)',
+            zone: 'Bench + Pull-Up Bar + Floor',
+            exercises: [
+              { id: 'd1_a1', code: 'A1', name: 'Incline DB Bench Press (30°)', target: '3 × 6–12', rir: '1–2 RIR', rest: 45, sets: 3 },
+              { id: 'd1_a2', code: 'A2', name: 'Pull-Ups', target: '3 × 6–12', rir: '1–2 RIR', rest: 45, sets: 3 },
+              { id: 'd1_a3', code: 'A3', name: 'Bicycle Crunch', target: '3 × 12–20', rir: '0–1 RIR', rest: 60, sets: 3 }
+            ]
+          },
+          {
+            label: 'Block 2 — Superset',
+            zone: 'Barbell + DB Zone',
+            exercises: [
+              { id: 'd1_b1', code: 'B1', name: 'Barbell RDL', target: '3 × 6–12', rir: '1–2 RIR', rest: 45, sets: 3 },
+              { id: 'd1_b2', code: 'B2', name: 'Dumbbell Lateral Raise', target: '2 × 12–15', rir: '0–1 RIR', rest: 60, sets: 2 }
+            ]
+          },
+          {
+            label: 'Block 3 — Myo-Rep Finisher (2 sets)',
+            zone: 'Leg Curl + DB Zone',
+            exercises: [
+              { id: 'd1_c1', code: 'C1', name: 'Seated Leg Curl', target: '1×10–15 + 1 Myo (1.5)', rir: '0 RIR', rest: 15, sets: 2 },
+              { id: 'd1_c2', code: 'C2', name: 'Overhead DB Triceps Extension', target: '1×10–15 + 1 Myo (1.5)', rir: '0 RIR', rest: 15, sets: 2, isFinal: true }
+            ]
+          }
+        ]
+      },
+      day2: {
+        title: 'Day 2: Session B',
+        subtitle: 'Leg Press, Floor, Cable Stack & EZ Bar',
+        blocks: [
+          {
+            label: 'Block 1 — Tri-Set (3 rounds)',
+            zone: 'Leg Press + Floor',
+            exercises: [
+              { id: 'd2_a1', code: 'A1', name: 'Leg Press', target: '3 × 6–12', rir: '1–2 RIR', rest: 30, sets: 3 },
+              { id: 'd2_a2', code: 'A2', name: 'Calf Raise on Leg Press', target: '3 × 8–12', rir: '0 RIR', rest: 30, sets: 3 },
+              { id: 'd2_a3', code: 'A3', name: 'Push-Ups (to failure)', target: '3 × AMRAP', rir: '0 RIR', rest: 60, sets: 3 }
+            ]
+          },
+          {
+            label: 'Block 2 — Superset',
+            zone: 'Cable Station',
+            exercises: [
+              { id: 'd2_b1', code: 'B1', name: 'Seated Cable Row', target: '3 × 6–12', rir: '1–2 RIR', rest: 30, sets: 3 },
+              { id: 'd2_b2', code: 'B2', name: 'Bent-Over Rear Delt Fly', target: '1×10–15 + 1 Myo (1.5)', rir: '0 RIR', rest: 15, sets: 2 }
+            ]
+          },
+          {
+            label: 'Block 3 — Myo-Rep Finisher (2 sets)',
+            zone: 'Cable Station + EZ Bar',
+            exercises: [
+              { id: 'd2_c1', code: 'C1', name: 'EZ Bar Triceps Pushdown', target: '1×10–15 + 1 Myo (1.5)', rir: '0 RIR', rest: 15, sets: 2 },
+              { id: 'd2_c2', code: 'C2', name: 'Cable Biceps Curl (straight / EZ bar)', target: '1×10–15 + 1 Myo (1.5)', rir: '0 RIR', rest: 15, sets: 2, isFinal: true }
+            ]
+          }
+        ]
+      },
+      day3: {
+        title: 'Day 3: Session C',
+        subtitle: 'Machine Chest Press, Pull-Up Bar, Pec Deck, DBs, Hamstring Curl & Dips',
+        blocks: [
+          {
+            label: 'Block 1 — Tri-Set (3 rounds)',
+            zone: 'Chest Press + Pull-Up Bar',
+            exercises: [
+              { id: 'd3_a1', code: 'A1', name: 'Machine Chest Press', target: '3 × 6–12', rir: '1–2 RIR', rest: 30, sets: 3 },
+              { id: 'd3_a2', code: 'A2', name: 'Heels-Elevated DB Goblet Squat', target: '3 × 6–12', rir: '1–2 RIR', rest: 30, sets: 3 },
+              { id: 'd3_a3', code: 'A3', name: 'Chin-Ups (Underhand)', target: '3 × 6–12', rir: '1–2 RIR', rest: 60, sets: 3 }
+            ]
+          },
+          {
+            label: 'Block 2 — Superset',
+            zone: 'Pec Deck + DB Zone',
+            exercises: [
+              { id: 'd3_b1', code: 'B1', name: 'Dumbbell Lateral Raise', target: '3 × 12–15', rir: '0–1 RIR', rest: 30, sets: 3 },
+              { id: 'd3_b2', code: 'B2', name: 'Pec Deck', target: '2 × 8–12', rir: '0–1 RIR', rest: 60, sets: 2 }
+            ]
+          },
+          {
+            label: 'Block 3 — Myo-Rep Finisher (2 sets)',
+            zone: 'Hamstring Curl + Dip Station',
+            exercises: [
+              { id: 'd3_c1', code: 'C1', name: 'Hamstring Curls', target: '1×10–15 + 1 Myo (1.5)', rir: '0 RIR', rest: 15, sets: 2 },
+              { id: 'd3_c2', code: 'C2', name: 'Dips', target: '1×10–15 + 1 Myo (1.5)', rir: '0 RIR', rest: 15, sets: 2, isFinal: true }
+            ]
+          }
+        ]
+      }
+    };
+
+    const AUDIT_DATA = [
+      { group: 'Chest', pri: '11.0', sec: '0.75', total: '11.75', status: 'Met', notes: 'Pri: D1 A1 (3), D2 A3 (3), D3 A1 (3), D3 B2 (2) • Sec: D3 C2 Dips (0.75)' },
+      { group: 'Lats / Back', pri: '9.0', sec: '1.5', total: '10.5', status: 'Met', notes: 'Pri: D1 A2 (3), D2 B1 (3), D3 A3 (3) • Sec: D1 B1 BB RDL (1.5)' },
+      { group: 'Triceps', pri: '4.5', sec: '4.5', total: '9.0', status: 'Met', notes: 'Pri: D1 C2 (1.5), D2 C1 (1.5), D3 C2 (1.5) • Sec: D1 A1, D2 A3, D3 A1 (1.5 ea)' },
+      { group: 'Quads', pri: '6.0', sec: '1.5', total: '7.5', status: 'Good', notes: 'Pri: D2 A1 (3), D3 A2 (3) • Sec: D1 B1 BB RDL (1.5)' },
+      { group: 'Hamstrings', pri: '6.0', sec: '1.5', total: '7.5', status: 'Good', notes: 'Pri: D1 B1 BB RDL (3), D1 C1 (1.5), D3 C1 (1.5) • Sec: D2 A1 (1.5)' },
+      { group: 'Biceps', pri: '1.5', sec: '4.5', total: '6.0', status: 'Good', notes: 'Pri: D2 C2 (1.5) • Sec: D1 A2, D2 B1, D3 A3 (1.5 ea)' },
+      { group: 'Side Delts', pri: '5.0', sec: '0.75', total: '5.75', status: 'Good', notes: 'Pri: D1 B2 (2), D3 B1 (3) • Sec: D2 B2 Rear Delt Fly (0.75)' },
+      { group: 'Rear Delts', pri: '1.5', sec: '1.5', total: '3.0', status: 'Maint.', notes: 'Pri: D2 B2 Rear Delt Fly (1.5) • Sec: D2 B1 Cable Row (1.5)' },
+      { group: 'Calves', pri: '3.0', sec: '0.0', total: '3.0', status: 'Maint.', notes: 'Pri: D2 A2 Calf Raise on Leg Press (3)' },
+      { group: 'Abs / Core', pri: '3.0', sec: '0.0', total: '3.0', status: 'Maint.', notes: 'Pri: D1 A3 Bicycle Crunch (3)' }
+    ];
+
+    const STORAGE_KEY = 'three_day_lift_v3';
+    let state = loadState();
+    let activeTab = 'day1';
+    let wakeLock = null;
+    let wakeLockDesired = false;
+    let activeSubExId = null;
+
+    // Timer variables (timestamp-based so switching apps stays accurate)
+    let sessionRunning = false;
+    let sessionStartMs = null;
+    let sessionElapsedBeforePause = 0;
+    let sessionInterval = null;
+
+    let restEndMs = null;
+    let restInterval = null;
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : {};
+        return {
+          logs: parsed.logs || {},
+          prev: parsed.prev || {},
+          history: parsed.history || {},
+          notes: parsed.notes || {},
+          subs: parsed.subs || {},
+          oneRm: parsed.oneRm || {}
+        };
+      } catch (e) {
+        return { logs: {}, prev: {}, history: {}, notes: {}, subs: {}, oneRm: {} };
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    async function requestWakeLock(silent = false) {
+      const btn = document.getElementById('wake-lock-btn');
+      if (!('wakeLock' in navigator)) {
+        if (!silent) showToast('Wake Lock not supported in this viewer');
+        return;
+      }
+      try {
+        if (wakeLock) return;
+        wakeLock = await navigator.wakeLock.request('screen');
+        wakeLock.addEventListener('release', () => {
+          wakeLock = null;
+          if (btn && !wakeLockDesired) {
+            btn.className = 'tap-pop px-2 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 hover:text-white font-bold text-[11px] transition';
+            btn.textContent = 'Wake';
+          }
+        });
+        if (btn) {
+          btn.className = 'tap-pop px-2 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-extrabold text-[11px] transition';
+          btn.textContent = 'Wake ✓';
+        }
+        if (!silent) showToast('Screen Wake Lock on');
+      } catch (e) {
+        if (!silent) showToast('Could not enable Wake Lock');
+      }
+    }
+
+    async function toggleWakeLock() {
+      const btn = document.getElementById('wake-lock-btn');
+      if (!('wakeLock' in navigator)) {
+        showToast('Wake Lock not supported in this viewer');
+        return;
+      }
+      if (wakeLockDesired || wakeLock) {
+        wakeLockDesired = false;
+        if (wakeLock) {
+          try { await wakeLock.release(); } catch (e) {}
+          wakeLock = null;
+        }
+        if (btn) {
+          btn.className = 'tap-pop px-2 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 hover:text-white font-bold text-[11px] transition';
+          btn.textContent = 'Wake';
+        }
+        showToast('Screen Wake Lock off');
+      } else {
+        wakeLockDesired = true;
+        await requestWakeLock(false);
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && (wakeLockDesired || sessionRunning)) {
+        requestWakeLock(true);
+      }
+    });
+
+    function openSubModal(exId, originalName) {
+      activeSubExId = exId;
+      document.getElementById('sub-modal-original').textContent = `Default: ${originalName}`;
+      document.getElementById('sub-modal-input').value = state.subs[exId] || '';
+      document.getElementById('sub-modal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('sub-modal-input').focus(), 50);
+    }
+
+    function closeSubModal() {
+      activeSubExId = null;
+      document.getElementById('sub-modal').classList.add('hidden');
+    }
+
+    function openHistoryModal(exId) {
+      let foundEx = null;
+      Object.values(WORKOUT_DATA).forEach(day => {
+        day.blocks.forEach(b => {
+          b.exercises.forEach(ex => { if (ex.id === exId) foundEx = ex; });
+        });
+      });
+      if (!foundEx) return;
+      const isMyo = foundEx.target && foundEx.target.toLowerCase().includes('myo');
+      const displayName = state.subs[exId] || foundEx.name;
+      document.getElementById('history-modal-title').textContent = displayName;
+
+      const prev = state.prev[exId];
+      const pbEl = document.getElementById('history-modal-pb');
+      if (prev && (prev.maxKg || prev.maxReps)) {
+        pbEl.textContent = `PB: ${prev.maxKg || 0} kg${prev.pbReps ? ` × ${prev.pbReps} reps` : ''} • Vol: ${Math.round(prev.vol || 0)} kg`;
+      } else {
+        pbEl.textContent = 'No PB logged yet';
+      }
+
+      const listEl = document.getElementById('history-modal-list');
+      const hist = (state.history[exId] || []).slice(0, 3);
+      if (!hist.length) {
+        listEl.innerHTML = `<div class="text-xs text-slate-400 bg-slate-800/60 rounded-xl px-3 py-3 text-center">Finish a session to see your last 3 workouts here.</div>`;
+      } else {
+        listEl.innerHTML = hist.map(entry => {
+          const rows = (entry.sets || []).map((s, i) => {
+            const label = isMyo ? (i === 0 ? 'Act' : 'Myo') : `Set ${i + 1}`;
+            return `<div class="flex items-center justify-between text-xs tnum py-0.5">
+              <span class="text-slate-400 font-semibold">${label}</span>
+              <span class="text-slate-100 font-bold">${escapeHtml(s.kg || '-')} kg × ${escapeHtml(s.reps || '-')} reps</span>
+            </div>`;
+          }).join('');
+          return `<div class="bg-slate-800/70 border border-slate-700/70 rounded-xl p-3 space-y-1.5">
+            <div class="text-[11px] font-extrabold text-sky-400">${escapeHtml(entry.date || 'Previous session')}</div>
+            ${rows}
+          </div>`;
+        }).join('');
+      }
+      document.getElementById('history-modal').classList.remove('hidden');
+    }
+
+    function closeHistoryModal() {
+      document.getElementById('history-modal').classList.add('hidden');
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+
+    function saveSubstitute() {
+      if (!activeSubExId) return;
+      const val = document.getElementById('sub-modal-input').value.trim();
+      if (val) state.subs[activeSubExId] = val;
+      else delete state.subs[activeSubExId];
+      saveState();
+      closeSubModal();
+      renderWorkout(activeTab);
+      showToast(val ? `Substituted: ${val}` : 'Restored default exercise');
+    }
+
+    function clearSubstitute() {
+      if (!activeSubExId) return;
+      delete state.subs[activeSubExId];
+      saveState();
+      closeSubModal();
+      renderWorkout(activeTab);
+      showToast('Restored default exercise');
+    }
+
+    function updateNote(exId, value) {
+      if (value.trim()) state.notes[exId] = value;
+      else delete state.notes[exId];
+      saveState();
+    }
+
+    function getTargetRepMidpoint(target) {
+      if (!target) return 10;
+      const lower = target.toLowerCase();
+      if (lower.includes('amrap')) return 12;
+      const match = target.match(/(\d+)\s*[–-]\s*(\d+)/);
+      if (match) return Math.round((parseInt(match[1], 10) + parseInt(match[2], 10)) / 2);
+      const single = target.match(/(\d+)/);
+      return single ? parseInt(single[1], 10) : 10;
+    }
+
+    const COMPOUND_1RMS = [
+      { key: 'bodyweight', label: 'Bodyweight (BW)' },
+      { key: 'bench', label: 'Bench Press' },
+      { key: 'lat_pulldown', label: 'Lat Pulldown' },
+      { key: 'cable_row', label: 'Cable Row' },
+      { key: 'squat', label: 'Squat' },
+      { key: 'rdl', label: 'RDL' },
+      { key: 'shoulder_press', label: 'Shoulder Press' }
+    ];
+
+    // Ratio of each exercise's estimated 1RM relative to one of the 6 core compound 1RMs
+    // bwFactor indicates what fraction of bodyweight is lifted during the movement
+    // eq indicates KG-only equipment rounding: 'db', 'bb', 'cable', 'machine', 'legpress', 'bw'
+    const EXERCISE_1RM_MAP = {
+      d1_a1: { base: 'bench', ratio: 0.38, eq: 'db' },                    // Incline DB Bench (per DB)
+      d1_a2: { base: 'lat_pulldown', ratio: 1.0, bwFactor: 1.0, eq: 'bw' }, // Pull-Ups (total = BW + added)
+      d1_a3: null,                                                        // Bicycle Crunch (BW)
+      d1_b1: { base: 'rdl', ratio: 1.0, eq: 'bb' },                       // Barbell RDL
+      d1_b2: { base: 'shoulder_press', ratio: 0.22, eq: 'db' },           // DB Lateral Raise (per DB)
+      d1_c1: { base: 'rdl', ratio: 0.50, eq: 'machine' },                 // Seated Leg Curl
+      d1_c2: { base: 'bench', ratio: 0.30, eq: 'db' },                    // OH DB Triceps Ext
+      d2_a1: { base: 'squat', ratio: 1.60, eq: 'legpress' },              // Leg Press
+      d2_a2: { base: 'squat', ratio: 1.20, eq: 'legpress' },              // Calf Raise on Leg Press
+      d2_a3: { base: 'bench', ratio: 1.0, bwFactor: 0.65, eq: 'bw' },     // Push-Ups (~65% BW)
+      d2_b1: { base: 'cable_row', ratio: 1.0, eq: 'cable' },              // Seated Cable Row
+      d2_b2: { base: 'cable_row', ratio: 0.20, eq: 'db' },                // Rear Delt Fly (per DB)
+      d2_c1: { base: 'bench', ratio: 0.45, eq: 'cable' },                 // EZ Bar Triceps Pushdown
+      d2_c2: { base: 'cable_row', ratio: 0.45, eq: 'cable' },             // Cable Biceps Curl
+      d3_a1: { base: 'bench', ratio: 0.90, eq: 'machine' },               // Machine Chest Press
+      d3_a2: { base: 'squat', ratio: 0.35, eq: 'db' },                    // Heels-Elevated DB Goblet Squat
+      d3_a3: { base: 'lat_pulldown', ratio: 1.0, bwFactor: 1.0, eq: 'bw' }, // Chin-Ups (total = BW + added)
+      d3_b1: { base: 'shoulder_press', ratio: 0.22, eq: 'db' },           // DB Lateral Raise (per DB)
+      d3_b2: { base: 'bench', ratio: 0.65, eq: 'machine' },               // Pec Deck
+      d3_c1: { base: 'rdl', ratio: 0.50, eq: 'machine' },                 // Hamstring Curls
+      d3_c2: { base: 'bench', ratio: 0.90, bwFactor: 1.0, eq: 'bw' }      // Dips (total = BW + added)
+    };
+
+    function roundToEquipment(kg, eq) {
+      if (kg <= 0) return 0;
+      switch (eq) {
+        case 'db':
+          // Standard gym DBs: 1 kg steps up to 10 kg, 2 kg even steps above 10 kg
+          return kg <= 10 ? Math.round(kg) : Math.round(kg / 2) * 2;
+        case 'bb':
+        case 'cable':
+        case 'machine':
+        case 'bw':
+          // Standard 2.5 kg steps (plates/pins)
+          return Math.round(kg / 2.5) * 2.5;
+        case 'legpress':
+          // 5 kg plate jumps
+          return Math.round(kg / 5) * 5;
+        default:
+          return Math.round(kg / 2.5) * 2.5;
+      }
+    }
+
+    function getSuggestedStart(ex) {
+      const mapping = EXERCISE_1RM_MAP[ex.id];
+      if (!mapping) return null;
+      const baseRm = parseFloat(state.oneRm && state.oneRm[mapping.base]);
+      if (!baseRm || baseRm <= 0) return null;
+      const estRm = baseRm * mapping.ratio;
+      const reps = getTargetRepMidpoint(ex.target);
+      // Epley formula inverted: weight = est1RM / (1 + reps/30)
+      const rawKg = estRm / (1 + reps / 30);
+      if (mapping.bwFactor) {
+        const bw = parseFloat(state.oneRm && state.oneRm.bodyweight) || 0;
+        const effectiveBw = bw * mapping.bwFactor;
+        if (bw > 0) {
+          const addedKg = Math.max(0, roundToEquipment(rawKg - effectiveBw, mapping.eq || 'bw'));
+          return { kg: addedKg, reps };
+        }
+      }
+      const kg = roundToEquipment(rawKg, mapping.eq);
+      return { kg, reps };
+    }
+
+    function updateOneRm(baseKey, value) {
+      const num = parseFloat(value);
+      if (!state.oneRm) state.oneRm = {};
+      if (num > 0) state.oneRm[baseKey] = num;
+      else delete state.oneRm[baseKey];
+      saveState();
+    }
+
+    function saveAllOneRm() {
+      saveState();
+      renderAudit();
+      const count = Object.keys(state.oneRm || {}).length;
+      showToast(`Saved ${count}/${COMPOUND_1RMS.length} 1RM fields & updated guides!`);
+    }
+
+    function clearAllOneRm() {
+      state.oneRm = {};
+      saveState();
+      renderAudit();
+      showToast('Cleared 1RM guides');
+    }
+
+    function getStatsSummary() {
+      let setsCount = 0;
+      Object.values(state.logs).forEach(arr => {
+        if (Array.isArray(arr)) setsCount += arr.filter(s => s && (s.kg || s.reps || s.done)).length;
+      });
+      const notesCount = Object.keys(state.notes || {}).length;
+      const subsCount = Object.keys(state.subs || {}).length;
+      return { setsCount, notesCount, subsCount };
+    }
+
+    function buildPlainTextReport() {
+      let lines = ['3-Day Lift — Workout Log & Notes', `Exported: ${new Date().toLocaleString()}`, ''];
+      Object.values(WORKOUT_DATA).forEach(day => {
+        lines.push(`=== ${day.title} ===`);
+        day.blocks.forEach(block => {
+          block.exercises.forEach(ex => {
+            const name = state.subs[ex.id] ? `${state.subs[ex.id]} (sub for ${ex.name})` : ex.name;
+            lines.push(`${ex.code}: ${name}`);
+            const sets = state.logs[ex.id] || [];
+            sets.forEach((s, i) => {
+              if (s && (s.kg || s.reps || s.done)) {
+                lines.push(`  Set ${i + 1}: ${s.kg || '-'} kg x ${s.reps || '-'} reps${s.done ? ' [done]' : ''}`);
+              }
+            });
+            if (state.notes[ex.id]) lines.push(`  Note: ${state.notes[ex.id]}`);
+            const prev = state.prev[ex.id];
+            if (prev && (prev.maxKg || prev.vol)) {
+              lines.push(`  Last: max ${prev.maxKg} kg, vol ${Math.round(prev.vol)} kg`);
+            }
+          });
+        });
+        lines.push('');
+      });
+      return lines.join('\n');
+    }
+
+    function downloadFile(filename, content, mimeType) {
+      try {
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast(`Downloaded ${filename}`);
+      } catch (e) {
+        showToast('Download blocked — use Copy instead');
+      }
+    }
+
+    function exportJSON() {
+      const dateStr = new Date().toISOString().slice(0, 10);
+      downloadFile(`workout-backup-${dateStr}.json`, JSON.stringify(state, null, 2), 'application/json');
+    }
+
+    async function copyJSON() {
+      try {
+        await navigator.clipboard.writeText(JSON.stringify(state, null, 2));
+        showToast('Copied JSON to clipboard');
+      } catch (e) {
+        const el = document.getElementById('json-paste-box');
+        if (el) {
+          el.value = JSON.stringify(state, null, 2);
+          el.select();
+          showToast('JSON placed in box below — copy it');
+        }
+      }
+    }
+
+    function applyImportedJSON(raw) {
+      try {
+        const parsed = JSON.parse(raw);
+        state = {
+          logs: { ...state.logs, ...(parsed.logs || {}) },
+          prev: { ...state.prev, ...(parsed.prev || {}) },
+          history: { ...state.history, ...(parsed.history || {}) },
+          notes: { ...state.notes, ...(parsed.notes || {}) },
+          subs: { ...state.subs, ...(parsed.subs || {}) },
+          oneRm: { ...(state.oneRm || {}), ...(parsed.oneRm || {}) }
+        };
+        saveState();
+        renderAudit();
+        showToast('Backup restored & merged!');
+      } catch (e) {
+        showToast('Invalid JSON format');
+      }
+    }
+
+    function importJSONFile(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => applyImportedJSON(e.target.result);
+      reader.readAsText(file);
+    }
+
+    function restoreFromPasteBox() {
+      const el = document.getElementById('json-paste-box');
+      if (!el || !el.value.trim()) {
+        showToast('Paste JSON into the box first');
+        return;
+      }
+      applyImportedJSON(el.value.trim());
+    }
+
+    async function copyPlainText() {
+      const txt = buildPlainTextReport();
+      try {
+        await navigator.clipboard.writeText(txt);
+        showToast('Copied plain text report');
+      } catch (e) {
+        showToast('Copy failed — try Download .txt');
+      }
+    }
+
+    function downloadPlainText() {
+      const dateStr = new Date().toISOString().slice(0, 10);
+      downloadFile(`workout-log-${dateStr}.txt`, buildPlainTextReport(), 'text/plain');
+    }
+
+    function playChime(times = 1) {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        for (let i = 0; i < times; i++) {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(880, ctx.currentTime + i * 0.25);
+          gain.gain.setValueAtTime(0.08, ctx.currentTime + i * 0.25);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.25 + 0.22);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + i * 0.25);
+          osc.stop(ctx.currentTime + i * 0.25 + 0.24);
+        }
+      } catch (e) {}
+      if (navigator.vibrate) {
+        navigator.vibrate(times > 1 ? [200, 100, 200, 100, 250] : [180, 80, 180]);
+      }
+    }
+
+    function formatMMSS(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+    }
+
+    function toggleSessionTimer() {
+      const btn = document.getElementById('session-toggle-btn');
+      if (!sessionRunning) {
+        sessionRunning = true;
+        sessionStartMs = Date.now();
+        btn.textContent = 'Pause';
+        btn.classList.replace('bg-sky-500', 'bg-amber-500');
+        btn.classList.replace('hover:bg-sky-400', 'hover:bg-amber-400');
+        sessionInterval = setInterval(updateSessionUI, 500);
+        wakeLockDesired = true;
+        requestWakeLock(true);
+      } else {
+        sessionRunning = false;
+        sessionElapsedBeforePause += (Date.now() - sessionStartMs) / 1000;
+        clearInterval(sessionInterval);
+        btn.textContent = 'Resume';
+        btn.classList.replace('bg-amber-500', 'bg-sky-500');
+        btn.classList.replace('hover:bg-amber-400', 'hover:bg-sky-400');
+      }
+      updateSessionUI();
+    }
+
+    function resetSessionTimer() {
+      sessionRunning = false;
+      sessionStartMs = null;
+      sessionElapsedBeforePause = 0;
+      clearInterval(sessionInterval);
+      const btn = document.getElementById('session-toggle-btn');
+      btn.textContent = 'Start';
+      btn.classList.remove('bg-amber-500', 'hover:bg-amber-400');
+      btn.classList.add('bg-sky-500', 'hover:bg-sky-400');
+      updateSessionUI();
+    }
+
+    function updateSessionUI() {
+      const elapsed = sessionElapsedBeforePause + (sessionRunning ? (Date.now() - sessionStartMs) / 1000 : 0);
+      document.getElementById('session-timer').textContent = formatMMSS(elapsed);
+    }
+
+    function startRestTimer(seconds) {
+      restEndMs = Date.now() + seconds * 1000;
+      document.getElementById('rest-bar').classList.remove('hidden');
+      const pill = document.getElementById('header-rest-pill');
+      pill.classList.remove('hidden');
+      pill.classList.add('flex');
+      clearInterval(restInterval);
+      restInterval = setInterval(updateRestUI, 250);
+      updateRestUI();
+    }
+
+    function adjustRest(delta) {
+      if (!restEndMs) return;
+      restEndMs += delta * 1000;
+      updateRestUI();
+    }
+
+    function stopRestTimer() {
+      restEndMs = null;
+      if (restInterval) {
+        clearInterval(restInterval);
+        restInterval = null;
+      }
+      const restBar = document.getElementById('rest-bar');
+      if (restBar) restBar.classList.add('hidden');
+      const pill = document.getElementById('header-rest-pill');
+      if (pill) {
+        pill.classList.add('hidden');
+        pill.classList.remove('flex');
+      }
+    }
+
+    function triggerScreenFlash(colorClass = 'bg-sky-400') {
+      const overlay = document.getElementById('rest-flash-overlay');
+      if (!overlay) return;
+      overlay.classList.remove('bg-sky-400', 'bg-emerald-400', 'rest-flash-active');
+      overlay.classList.add(colorClass);
+      void overlay.offsetWidth; // Force reflow so animation restarts cleanly
+      overlay.classList.add('rest-flash-active');
+    }
+
+    function updateRestUI() {
+      if (!restEndMs) return;
+      const remaining = (restEndMs - Date.now()) / 1000;
+      if (remaining <= 0) {
+        stopRestTimer();
+        playChime(1);
+        triggerScreenFlash('bg-sky-400');
+        return;
+      }
+      const formatted = formatMMSS(Math.ceil(remaining));
+      document.getElementById('rest-time-display').textContent = formatted;
+      document.getElementById('header-rest-time').textContent = formatted;
+    }
+
+    function switchTab(tab) {
+      activeTab = tab;
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.className = 'tab-btn py-2 rounded-lg text-xs font-bold transition text-slate-400 hover:text-white';
+      });
+      const activeBtn = document.getElementById(`tab-${tab}`);
+      if (activeBtn) {
+        activeBtn.className = 'tab-btn py-2 rounded-lg text-xs font-bold transition bg-sky-500 text-slate-950 shadow';
+      }
+
+      const workoutEl = document.getElementById('workout-container');
+      const auditEl = document.getElementById('audit-container');
+      if (tab === 'audit') {
+        workoutEl.classList.add('hidden');
+        auditEl.classList.remove('hidden');
+        renderAudit();
+      } else {
+        auditEl.classList.add('hidden');
+        workoutEl.classList.remove('hidden');
+        renderWorkout(tab);
+      }
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    function getSetData(exId, idx) {
+      if (!state.logs[exId]) state.logs[exId] = [];
+      if (!state.logs[exId][idx]) state.logs[exId][idx] = { kg: '', reps: '', done: false };
+      return state.logs[exId][idx];
+    }
+
+    function updateSetField(exId, idx, field, value) {
+      const s = getSetData(exId, idx);
+      s[field] = value;
+      saveState();
+    }
+
+    function toggleSetDone(exId, idx, restSec, isFinalSet) {
+      const s = getSetData(exId, idx);
+      s.done = !s.done;
+      saveState();
+      renderWorkout(activeTab);
+
+      if (s.done) {
+        if (isFinalSet) {
+          stopRestTimer();
+          playChime(3);
+          triggerScreenFlash('bg-emerald-400');
+          document.getElementById('finish-modal').classList.remove('hidden');
+        } else {
+          startRestTimer(restSec);
+        }
+      }
+    }
+
+    function renderWorkout(dayKey) {
+      const day = WORKOUT_DATA[dayKey];
+      const container = document.getElementById('workout-container');
+      if (!day) return;
+
+      let html = `
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+          <h2 class="text-base font-extrabold text-white">${day.title}</h2>
+          <p class="text-xs text-slate-400 mt-0.5">${day.subtitle}</p>
+        </div>
+      `;
+
+      day.blocks.forEach(block => {
+        html += `
+          <section class="space-y-2.5">
+            <div class="flex items-center justify-between px-1">
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-sky-400">${block.label}</h3>
+              <span class="text-[11px] font-medium text-slate-400">${block.zone}</span>
+            </div>
+        `;
+
+        block.exercises.forEach(ex => {
+          const displayName = state.subs[ex.id] || ex.name;
+          const isSubbed = Boolean(state.subs[ex.id]);
+          const isMyo = ex.target && ex.target.toLowerCase().includes('myo');
+          const prev = state.prev[ex.id];
+          const lastText = prev && (prev.maxKg || prev.vol)
+            ? `Last: ${prev.maxKg} kg max • ${Math.round(prev.vol)} kg vol`
+            : '';
+          const noteVal = state.notes[ex.id] || '';
+          const safeOriginal = ex.name.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+
+          html += `
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 space-y-3">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0 space-y-1">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="shrink-0 px-2 py-0.5 rounded-md bg-slate-800 border border-slate-700 text-[11px] font-extrabold text-sky-300">${ex.code}</span>
+                    <button onclick="openHistoryModal('${ex.id}')" class="text-left text-sm font-bold text-white hover:text-sky-300 truncate transition underline decoration-slate-700 underline-offset-2">${escapeHtml(displayName)}</button>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="openSubModal('${ex.id}', '${safeOriginal}')" class="tap-pop px-2 py-0.5 rounded-md text-[10px] font-bold border transition ${isSubbed ? 'bg-amber-500/20 border-amber-500/40 text-amber-300' : 'bg-slate-800 border-slate-700 text-slate-400 hover:text-white'}">
+                      ${isSubbed ? 'Sub ✓' : 'Sub'}
+                    </button>
+                    ${isSubbed ? `<span class="text-[10px] text-slate-500 truncate">(${escapeHtml(ex.name)})</span>` : ''}
+                    ${lastText ? `<button onclick="openHistoryModal('${ex.id}')" class="text-[10px] font-semibold text-emerald-400 hover:text-emerald-300 tnum">${escapeHtml(lastText)}</button>` : ''}
+                  </div>
+                </div>
+                <div class="shrink-0 text-right">
+                  <div class="text-[11px] font-bold text-slate-200">${ex.target}</div>
+                  <div class="text-[10px] text-slate-400">${ex.rir} • ${ex.rest}s</div>
+                </div>
+              </div>
+              <div class="space-y-2">
+          `;
+
+          for (let i = 0; i < ex.sets; i++) {
+            const set = getSetData(ex.id, i);
+            const isFinalSet = Boolean(ex.isFinal && i === ex.sets - 1);
+            const setLabel = isMyo ? (i === 0 ? 'Act' : 'Myo') : `Set ${i + 1}`;
+            const hasRealData = Boolean(set.kg || set.reps || (state.prev[ex.id] && state.prev[ex.id].maxKg));
+            const suggestion = !hasRealData ? getSuggestedStart(ex) : null;
+            const kgPlaceholder = suggestion ? `${suggestion.kg}` : 'kg';
+            const repsPlaceholder = suggestion ? `${suggestion.reps}` : 'reps';
+            const guideClass = suggestion ? 'italic placeholder-amber-400/80 border-amber-500/40' : 'placeholder-slate-500 border-slate-700';
+            html += `
+                <div class="grid grid-cols-12 gap-2 items-center ${set.done ? 'opacity-70' : ''}">
+                  <div class="col-span-2 text-xs font-bold ${isMyo ? 'text-amber-300' : 'text-slate-400'} pl-1">${setLabel}</div>
+                  <div class="col-span-4">
+                    <input
+                      type="number"
+                      step="any"
+                      inputmode="decimal"
+                      placeholder="${kgPlaceholder}"
+                      value="${escapeHtml(set.kg)}"
+                      oninput="updateSetField('${ex.id}', ${i}, 'kg', this.value)"
+                      class="set-input w-full text-base tnum bg-slate-800 border ${guideClass} rounded-xl px-2.5 py-2 text-white"
+                    />
+                  </div>
+                  <div class="col-span-3">
+                    <input
+                      type="number"
+                      inputmode="numeric"
+                      placeholder="${repsPlaceholder}"
+                      value="${escapeHtml(set.reps)}"
+                      oninput="updateSetField('${ex.id}', ${i}, 'reps', this.value)"
+                      class="set-input w-full text-base tnum bg-slate-800 border ${guideClass} rounded-xl px-2.5 py-2 text-white"
+                    />
+                  </div>
+                  <div class="col-span-3">
+                    <button
+                      onclick="toggleSetDone('${ex.id}', ${i}, ${ex.rest}, ${isFinalSet})"
+                      class="tap-pop w-full py-2 rounded-xl text-xs font-extrabold transition ${
+                        set.done
+                          ? 'bg-emerald-500 text-slate-950'
+                          : isFinalSet
+                            ? 'bg-sky-500/20 border border-sky-500/50 text-sky-300 hover:bg-sky-500/30'
+                            : 'bg-slate-800 border border-slate-700 text-slate-200 hover:bg-slate-700'
+                      }"
+                    >
+                      ${set.done ? '✓' : isFinalSet ? 'Done' : `${ex.rest}s`}
+                    </button>
+                  </div>
+                </div>
+            `;
+          }
+
+          html += `</div>
+              <input
+                type="text"
+                placeholder="Form note (optional)..."
+                value="${escapeHtml(noteVal)}"
+                oninput="updateNote('${ex.id}', this.value)"
+                class="set-input w-full text-base bg-slate-950/60 border border-slate-800 rounded-xl px-3 py-1.5 text-slate-200 placeholder-slate-600"
+              />
+            </div>`;
+        });
+
+        html += `</section>`;
+      });
+
+      container.innerHTML = html;
+    }
+
+    function renderAudit() {
+      const container = document.getElementById('audit-container');
+      const { setsCount, notesCount, subsCount } = getStatsSummary();
+      const oneRmCount = Object.keys(state.oneRm || {}).length;
+      let html = `
+        <div class="bg-slate-900 border border-amber-500/30 rounded-2xl p-4 space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h2 class="text-base font-extrabold text-white">1RM Setup (Bodyweight + 6 Compounds)</h2>
+              <p class="text-xs text-slate-400 mt-0.5">Enter your bodyweight and 1RM (kg) for these 6 lifts. Bodyweight moves (Pull-Ups, Chin-Ups, Dips, Push-Ups) subtract BW automatically. Guides show in <span class="italic text-amber-400">italic amber</span>.</p>
+            </div>
+            <button onclick="clearAllOneRm()" class="tap-pop shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-[11px] font-bold text-rose-300">Clear</button>
+          </div>
+          <div class="text-[11px] font-semibold text-amber-300 tnum">${oneRmCount} / ${COMPOUND_1RMS.length} fields configured</div>
+          <div class="grid grid-cols-2 gap-2">
+      `;
+      COMPOUND_1RMS.forEach(c => {
+        const val = (state.oneRm && state.oneRm[c.key]) || '';
+        const ph = c.key === 'bodyweight' ? 'kg (e.g. 75)' : '1RM kg';
+        html += `
+            <div class="bg-slate-950/60 border border-slate-800 rounded-xl px-3 py-2 space-y-1">
+              <div class="text-xs font-bold text-slate-200 truncate">${escapeHtml(c.label)}</div>
+              <input
+                type="number"
+                step="any"
+                inputmode="decimal"
+                placeholder="${ph}"
+                value="${escapeHtml(val)}"
+                oninput="updateOneRm('${c.key}', this.value)"
+                class="set-input w-full text-base tnum bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-white placeholder-slate-500"
+              />
+            </div>
+        `;
+      });
+      html += `
+          </div>
+          <button onclick="saveAllOneRm()" class="tap-pop w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold transition">
+            Save 1RMs &amp; Update Starting Guides
+          </button>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+          <div>
+            <h2 class="text-base font-extrabold text-white">JSON Backup &amp; Restore</h2>
+            <p class="text-xs text-slate-400 mt-0.5">Merges logs, form notes, substitutes, and Last: history.</p>
+          </div>
+          <div class="bg-slate-950/70 border border-slate-800 rounded-xl px-3 py-2 text-xs">
+            <div class="text-slate-400">Key: <span class="font-mono text-slate-200">${STORAGE_KEY}</span></div>
+            <div class="font-bold text-sky-400 mt-0.5 tnum">${setsCount} sets • ${notesCount} notes • ${subsCount} subs</div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="exportJSON()" class="tap-pop py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-extrabold">Download JSON</button>
+            <label class="tap-pop py-2 rounded-xl bg-slate-800 border border-slate-700 text-slate-200 text-xs font-bold text-center cursor-pointer">
+              Import JSON
+              <input type="file" accept=".json,application/json" onchange="importJSONFile(event)" class="hidden" />
+            </label>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="copyJSON()" class="tap-pop py-2 rounded-xl bg-slate-800 border border-slate-700 text-sky-300 text-xs font-bold">Copy JSON</button>
+            <button onclick="restoreFromPasteBox()" class="tap-pop py-2 rounded-xl bg-slate-800 border border-slate-700 text-emerald-300 text-xs font-bold">Restore Pasted</button>
+          </div>
+          <textarea
+            id="json-paste-box"
+            rows="2"
+            placeholder="Paste backup JSON here if your viewer blocks downloads..."
+            class="set-input w-full text-base bg-slate-950/70 border border-slate-800 rounded-xl px-3 py-2 text-slate-200 placeholder-slate-600 font-mono"
+          ></textarea>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2.5">
+          <div>
+            <h2 class="text-base font-extrabold text-white">Plain Text Export</h2>
+            <p class="text-xs text-slate-400 mt-0.5">All sets, notes, substitutes, and Last: history as readable text.</p>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="copyPlainText()" class="tap-pop py-2 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-bold">Copy Plain Text</button>
+            <button onclick="downloadPlainText()" class="tap-pop py-2 rounded-xl bg-slate-800 border border-slate-700 text-slate-200 text-xs font-bold">Download .txt</button>
+          </div>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+          <h2 class="text-base font-extrabold text-white">Weekly Fractional Set Audit</h2>
+          <p class="text-xs text-slate-400 mt-0.5">Primary = 1.0 • Secondary = 0.5 • 2-Set Myo Block = 1.5 effective sets</p>
+        </div>
+        <div class="space-y-2.5">
+      `;
+
+      AUDIT_DATA.forEach(item => {
+        html += `
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-sm font-extrabold text-white">${item.group}</div>
+              <div class="flex items-center gap-1.5 tnum">
+                <span class="px-2 py-0.5 rounded-md bg-slate-800 text-[11px] text-slate-300">P: ${item.pri}</span>
+                <span class="px-2 py-0.5 rounded-md bg-slate-800 text-[11px] text-slate-300">S: ${item.sec}</span>
+                <span class="px-2 py-0.5 rounded-md bg-sky-500/20 border border-sky-500/40 text-[11px] font-extrabold text-sky-300">${item.total}</span>
+              </div>
+            </div>
+            <p class="text-[11px] text-slate-400 leading-relaxed">${item.notes}</p>
+          </div>
+        `;
+      });
+
+      html += `</div>`;
+      container.innerHTML = html;
+    }
+
+    function closeFinishModal() {
+      document.getElementById('finish-modal').classList.add('hidden');
+    }
+
+    function confirmFinishWorkout() {
+      closeFinishModal();
+      const day = WORKOUT_DATA[activeTab];
+      if (!day) return;
+
+      let totalSets = 0;
+      let totalVol = 0;
+      const pbs = [];
+      const todayLabel = new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+
+      day.blocks.forEach(b => {
+        b.exercises.forEach(ex => {
+          const sets = state.logs[ex.id] || [];
+          let maxKg = 0;
+          let pbReps = 0;
+          let exVol = 0;
+          const loggedSets = [];
+
+          sets.forEach(s => {
+            if (s && s.done) {
+              totalSets++;
+              const kg = parseFloat(s.kg) || 0;
+              const reps = parseFloat(s.reps) || 0;
+              if (kg > maxKg || (kg === maxKg && reps > pbReps)) {
+                maxKg = kg;
+                pbReps = reps;
+              }
+              exVol += kg * reps;
+              loggedSets.push({ kg: s.kg || '', reps: s.reps || '' });
+            }
+          });
+          totalVol += exVol;
+
+          const prev = state.prev[ex.id] || { maxKg: 0, pbReps: 0, vol: 0 };
+          const exDisplay = escapeHtml(state.subs[ex.id] || ex.name);
+          if (maxKg > prev.maxKg && prev.maxKg > 0) {
+            pbs.push(`Weight PB on ${exDisplay}: ${maxKg} kg × ${pbReps} (prev ${prev.maxKg} kg)`);
+          }
+          if (exVol > prev.vol && prev.vol > 0) {
+            pbs.push(`Volume PB on ${exDisplay}: ${Math.round(exVol)} kg (prev ${Math.round(prev.vol)} kg)`);
+          }
+          if (maxKg > 0 || exVol > 0) {
+            state.prev[ex.id] = {
+              maxKg: Math.max(maxKg, prev.maxKg || 0),
+              pbReps: maxKg >= (prev.maxKg || 0) ? pbReps : (prev.pbReps || 0),
+              vol: Math.max(exVol, prev.vol || 0)
+            };
+          }
+
+          if (loggedSets.length) {
+            if (!state.history[ex.id]) state.history[ex.id] = [];
+            state.history[ex.id].unshift({ date: todayLabel, sets: loggedSets });
+            state.history[ex.id] = state.history[ex.id].slice(0, 10);
+          }
+
+          // Clear done checkmarks while pre-filling last known kg/reps for next session
+          state.logs[ex.id] = sets.map(s => ({
+            kg: s && s.kg ? s.kg : '',
+            reps: s && s.reps ? s.reps : '',
+            done: false
+          }));
+        });
+      });
+
+      saveState();
+      renderWorkout(activeTab);
+
+      const elapsed = sessionElapsedBeforePause + (sessionRunning ? (Date.now() - sessionStartMs) / 1000 : 0);
+      document.getElementById('summary-subtitle').textContent = `${day.title} saved.`;
+      document.getElementById('summary-stats').innerHTML = `
+        <div class="bg-slate-800 rounded-xl p-2.5">
+          <div class="text-[10px] text-slate-400 uppercase font-bold">Time</div>
+          <div class="text-sm font-extrabold text-white tnum">${formatMMSS(elapsed)}</div>
+        </div>
+        <div class="bg-slate-800 rounded-xl p-2.5">
+          <div class="text-[10px] text-slate-400 uppercase font-bold">Sets</div>
+          <div class="text-sm font-extrabold text-white tnum">${totalSets}</div>
+        </div>
+        <div class="bg-slate-800 rounded-xl p-2.5">
+          <div class="text-[10px] text-slate-400 uppercase font-bold">Volume</div>
+          <div class="text-sm font-extrabold text-sky-300 tnum">${Math.round(totalVol)} kg</div>
+        </div>
+      `;
+
+      const pbEl = document.getElementById('summary-pbs');
+      if (pbs.length) {
+        pbEl.innerHTML = `<div class="text-xs font-extrabold text-emerald-400 uppercase tracking-wider">New Personal Bests</div>` +
+          pbs.map(p => `<div class="text-xs bg-emerald-500/15 border border-emerald-500/30 text-emerald-200 rounded-xl px-3 py-2">${p}</div>`).join('');
+      } else {
+        pbEl.innerHTML = `<div class="text-xs text-slate-400 text-center bg-slate-800/60 rounded-xl px-3 py-2">Baseline logged! Next session will compare for Weight &amp; Volume PBs.</div>`;
+      }
+
+      document.getElementById('summary-modal').classList.remove('hidden');
+    }
+
+    function closeSummaryModal() {
+      document.getElementById('summary-modal').classList.add('hidden');
+    }
+
+    // Boot
+    switchTab('day1');
+  </script>
+</body>
+</html>
