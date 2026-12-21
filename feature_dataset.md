@@ -1,0 +1,44 @@
+# 3-Day Lift — Feature Dataset
+
+A complete tracker of every feature request for **`index.html`**. Every update to `index.html` must be cross-checked against all **Active** items below.
+
+## Active / Approved Features (21)
+
+| ID | Feature | Implementation Details | Status |
+| :--- | :--- | :--- | :--- |
+| F01 | **Finalized Day 1, 2, 3 layouts** | `WORKOUT_DATA` defines Sessions A, B, and C with exact blocks, exercises, targets, RIR, and rest durations | Active |
+| F02 | **Weekly Fractional Set Audit tab** | `AUDIT_DATA` rendered in the **Audit** tab (Primary = 1.0, Secondary = 0.5, 2-Set Myo Block = 1.5 effective sets) | Active |
+| F03 | **Mirrored top-left rest timer pill** | `#header-rest-pill` stays visible in the sticky header when the iOS keyboard covers the bottom rest bar | Active |
+| F04 | **`audioSession.type = 'ambient'`** | Configured on boot so timer chimes never pause or duck background music on iOS | Active |
+| F05 | **No-zoom `16px` (`text-base`) inputs** | All numeric/text inputs use `text-base` to prevent Safari auto-zoom on focus | Active |
+| F06 | **Visual screen flash cue** | `#rest-flash-overlay` pulses sky blue when rest ends and emerald on final set completion (for silent mode) | Active |
+| F07 | **iOS Home Screen (PWA) meta tags** | `apple-mobile-web-app-capable`, `black-translucent` status bar, app title, theme color, safe-area inset | Active |
+| F08 | **Set buttons show rest durations; `Done` only on final set** | Regular sets show `${ex.rest}s`; only the final exercise's last set displays `Done` | Active |
+| F09 | **Final `Done` flow (bell + Yes/No + Summary + PBs)** | Plays 3 chimes, triggers emerald flash, opens `#finish-modal`, logs session, and opens `#summary-modal` with Weight & Volume PBs | Active |
+| F10 | **Auto scroll-to-top on tab switch** | `window.scrollTo({ top: 0, behavior: 'instant' })` runs inside `switchTab()` | Active |
+| F11 | **Clean `stopRestTimer()`** | Clears interval and hides both bottom rest bar and header pill so the timer never freezes at `00:01` | Active |
+| F12 | **Substitute exercise (`Sub` button)** | `#sub-modal` lets users override or reset any exercise name, persisted in `state.subs` | Active |
+| F13 | **Form notes** | Per-exercise optional note input persisted in `state.notes` | Active |
+| F14 | **`Last:` history & pre-fill on finish** | Finishing a workout saves to `state.history` / `state.prev`, clears `done` checkmarks, and keeps last `kg` & `reps` pre-filled | Active |
+| F15 | **Clickable exercise history & PB modal** | Tapping any exercise name or `Last:` tag opens `#history-modal` showing PB weight/reps and last 3 sessions | Active |
+| F16 | **JSON Backup & Restore (Audit tab)** | Download JSON, Import JSON, Copy JSON, and Restore Pasted merging `logs`, `prev`, `history`, `notes`, `subs`, and `oneRm` | Active |
+| F17 | **Plain Text Export (Audit tab)** | Copy Plain Text and Download `.txt` report of all sets, notes, substitutes, and `Last:` history | Active |
+| F18 | **Screen Wake Lock (`Wake` + auto re-request)** | Manual **Wake** toggle + auto-request on session start + re-request on `visibilitychange` when returning to app | Active |
+| F19 | **HTML escaping (`escapeHtml`)** | Sanitizes substitute names, notes, inputs, and history strings injected into `innerHTML` | Active |
+| F20 | **Myo-rep set labels (`Act` / `Myo`)** | Myo-rep exercises display `Act` and `Myo` instead of `Set 1` / `Set 2` | Active |
+| F21 | **1RM starting-weight & reps guide (BW + 6 Compounds, KG-only equipment rounding)** | `state.oneRm` stores Bodyweight + 6 core compound 1RMs (Bench, Lat Pulldown, Cable Row, Squat, RDL, Shoulder Press) in Audit tab and estimates italic amber starting guides via ratios + Epley formula, subtracting bodyweight for Pull-Ups, Chin-Ups, Dips, and Push-Ups, and snapping weights to realistic kg-only equipment increments (DB: 1 kg ≤10 kg / 2 kg even >10 kg; BB & Cable/Machine: 2.5 kg; Leg Press: 5 kg; BW: 2.5 kg) | Active |
+
+---
+
+## Not Possible (iOS WebKit Limitations)
+
+* **Background audio/timer alarm when app is closed or phone is locked** — iOS Safari suspends JS timers and audio when backgrounded.
+* **True silent-mode-bypassing alarm sound** — Web Audio respects the iPhone hardware mute switch; mitigated with the visual screen flash (`F06`).
+* **Direct file downloads inside sandboxed iframe viewers** — Mitigated via Copy JSON / Restore Pasted (`F16`) and hosting via GitHub Pages.
+
+---
+
+## Obsolete
+
+* **Per-exercise 1RM setup form (all 21 lifts)** — Replaced by the streamlined **Bodyweight + 6 compounds** formula in `F21`.
+* **15s–45s rest buttons labelled `Set 1` / `Set 2` on Myo-rep blocks** — Replaced by `Act` / `Myo` labels (`F20`).
