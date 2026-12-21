@@ -26,7 +26,7 @@ A complete tracker of every feature request for **`index.html`**. Every update t
 | F18 | **Screen Wake Lock (`Wake` + auto re-request)** | Manual **Wake** toggle + auto-request on session start + re-request on `visibilitychange` when returning to app | Active |
 | F19 | **HTML escaping (`escapeHtml`)** | Sanitizes substitute names, notes, inputs, and history strings injected into `innerHTML` | Active |
 | F20 | **Myo-rep set labels (`Act` / `Myo`)** | Myo-rep exercises display `Act` and `Myo` instead of `Set 1` / `Set 2` | Active |
-| F21 | **1RM starting-weight & reps guide (BW + 6 Compounds, KG-only equipment rounding)** | `state.oneRm` stores Bodyweight + 6 core compound 1RMs (Bench, Lat Pulldown, Cable Row, Squat, RDL, Shoulder Press) in Audit tab and estimates italic amber starting guides via ratios + Epley formula, subtracting bodyweight for Pull-Ups, Chin-Ups, Dips, and Push-Ups, and snapping weights to realistic kg-only equipment increments (DB: 1 kg ≤10 kg / 2 kg even >10 kg; BB & Cable/Machine: 2.5 kg; Leg Press: 5 kg; BW: 2.5 kg). Bodyweight movements show no guide until Bodyweight is entered, so a total load is never shown as added weight | Active |
+| F21 | **1RM starting-weight & reps guide (BW + 6 Compounds, KG-only equipment rounding)** | `state.oneRm` stores Bodyweight + 6 core compound 1RMs (Bench, Lat Pulldown, Cable Row, Squat, RDL, Shoulder Press) in Audit tab and estimates italic amber starting guides via ratios + Epley formula, subtracting bodyweight for Pull-Ups, Chin-Ups, and Push-Ups (Dips removed from the routine, see change log; Weighted Leg Raises carry no guide), and snapping weights to realistic kg-only equipment increments (DB: 1 kg ≤10 kg / 2 kg even >10 kg; BB & Cable/Machine: 2.5 kg; Leg Press: 5 kg; BW: 2.5 kg). Bodyweight movements show no guide until Bodyweight is entered, so a total load is never shown as added weight | Active |
 
 ---
 
@@ -35,6 +35,12 @@ A complete tracker of every feature request for **`index.html`**. Every update t
 * **Background audio/timer alarm when app is closed or phone is locked** — iOS Safari suspends JS timers and audio when backgrounded.
 * **True silent-mode-bypassing alarm sound** — Web Audio respects the iPhone hardware mute switch; mitigated with the visual screen flash (`F06`).
 * **Direct file downloads inside sandboxed iframe viewers** — Mitigated via Copy JSON / Restore Pasted (`F16`) and hosting via GitHub Pages.
+
+---
+
+## Routine Change Log
+
+* **2026-12-21 — Day 3 C2: Dips → Weighted Leg Raises (Captain's Chair).** New exercise id `d3_c2_lr` (kept separate from the old `d3_c2` so Dips PBs, `Last:` history and pre-filled kg/reps don't carry over to leg raises). Same 1×10–15 + 1 Myo (1.5), 15s rest, still the `isFinal` exercise. `AUDIT_DATA`: Chest 11.75 → 11.0, Triceps 9.0 → 7.5 (Good), Abs 3.0 → 4.5. Old `d3_c2` Dips data stays in saved state/backups but is no longer shown or exported.
 
 ---
 

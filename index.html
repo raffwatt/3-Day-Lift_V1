@@ -246,7 +246,7 @@
       },
       day3: {
         title: 'Day 3: Session C',
-        subtitle: 'Machine Chest Press, Pull-Up Bar, Pec Deck, DBs, Hamstring Curl & Dips',
+        subtitle: 'Machine Chest Press, Pull-Up Bar, Pec Deck, DBs, Hamstring Curl & Captain\'s Chair',
         blocks: [
           {
             label: 'Block 1 — Tri-Set (3 rounds)',
@@ -267,10 +267,10 @@
           },
           {
             label: 'Block 3 — Myo-Rep Finisher (2 sets)',
-            zone: 'Hamstring Curl + Dip Station',
+            zone: 'Hamstring Curl + Captain\'s Chair',
             exercises: [
               { id: 'd3_c1', code: 'C1', name: 'Hamstring Curls', target: '1×10–15 + 1 Myo (1.5)', rir: '0 RIR', rest: 15, sets: 2 },
-              { id: 'd3_c2', code: 'C2', name: 'Dips', target: '1×10–15 + 1 Myo (1.5)', rir: '0 RIR', rest: 15, sets: 2, isFinal: true }
+              { id: 'd3_c2_lr', code: 'C2', name: 'Weighted Leg Raises (Captain\'s Chair)', target: '1×10–15 + 1 Myo (1.5)', rir: '0 RIR', rest: 15, sets: 2, isFinal: true }
             ]
           }
         ]
@@ -278,16 +278,16 @@
     };
 
     const AUDIT_DATA = [
-      { group: 'Chest', pri: '11.0', sec: '0.75', total: '11.75', status: 'Met', notes: 'Pri: D1 A1 (3), D2 A3 (3), D3 A1 (3), D3 B2 (2) • Sec: D3 C2 Dips (0.75)' },
+      { group: 'Chest', pri: '11.0', sec: '0.0', total: '11.0', status: 'Met', notes: 'Pri: D1 A1 (3), D2 A3 (3), D3 A1 (3), D3 B2 (2)' },
       { group: 'Lats / Back', pri: '9.0', sec: '1.5', total: '10.5', status: 'Met', notes: 'Pri: D1 A2 (3), D2 B1 (3), D3 A3 (3) • Sec: D1 B1 BB RDL (1.5)' },
-      { group: 'Triceps', pri: '4.5', sec: '4.5', total: '9.0', status: 'Met', notes: 'Pri: D1 C2 (1.5), D2 C1 (1.5), D3 C2 (1.5) • Sec: D1 A1, D2 A3, D3 A1 (1.5 ea)' },
+      { group: 'Triceps', pri: '3.0', sec: '4.5', total: '7.5', status: 'Good', notes: 'Pri: D1 C2 (1.5), D2 C1 (1.5) • Sec: D1 A1, D2 A3, D3 A1 (1.5 ea)' },
       { group: 'Quads', pri: '6.0', sec: '1.5', total: '7.5', status: 'Good', notes: 'Pri: D2 A1 (3), D3 A2 (3) • Sec: D1 B1 BB RDL (1.5)' },
       { group: 'Hamstrings', pri: '6.0', sec: '1.5', total: '7.5', status: 'Good', notes: 'Pri: D1 B1 BB RDL (3), D1 C1 (1.5), D3 C1 (1.5) • Sec: D2 A1 (1.5)' },
       { group: 'Biceps', pri: '1.5', sec: '4.5', total: '6.0', status: 'Good', notes: 'Pri: D2 C2 (1.5) • Sec: D1 A2, D2 B1, D3 A3 (1.5 ea)' },
       { group: 'Side Delts', pri: '5.0', sec: '0.75', total: '5.75', status: 'Good', notes: 'Pri: D1 B2 (2), D3 B1 (3) • Sec: D2 B2 Rear Delt Fly (0.75)' },
       { group: 'Rear Delts', pri: '1.5', sec: '1.5', total: '3.0', status: 'Maint.', notes: 'Pri: D2 B2 Rear Delt Fly (1.5) • Sec: D2 B1 Cable Row (1.5)' },
       { group: 'Calves', pri: '3.0', sec: '0.0', total: '3.0', status: 'Maint.', notes: 'Pri: D2 A2 Calf Raise on Leg Press (3)' },
-      { group: 'Abs / Core', pri: '3.0', sec: '0.0', total: '3.0', status: 'Maint.', notes: 'Pri: D1 A3 Bicycle Crunch (3)' }
+      { group: 'Abs / Core', pri: '4.5', sec: '0.0', total: '4.5', status: 'Maint.', notes: 'Pri: D1 A3 Bicycle Crunch (3), D3 C2 Weighted Leg Raises (1.5)' }
     ];
 
     const STORAGE_KEY = 'three_day_lift_v3';
@@ -531,7 +531,7 @@
       d3_b1: { base: 'shoulder_press', ratio: 0.22, eq: 'db' },           // DB Lateral Raise (per DB)
       d3_b2: { base: 'bench', ratio: 0.65, eq: 'machine' },               // Pec Deck
       d3_c1: { base: 'rdl', ratio: 0.50, eq: 'machine' },                 // Hamstring Curls
-      d3_c2: { base: 'bench', ratio: 0.90, bwFactor: 1.0, eq: 'bw' }      // Dips (total = BW + added)
+      d3_c2_lr: null                                                      // Weighted Leg Raises (added load only, no 1RM guide)
     };
 
     function roundToEquipment(kg, eq) {
@@ -1056,7 +1056,7 @@
           <div class="flex items-start justify-between gap-2">
             <div>
               <h2 class="text-base font-extrabold text-white">1RM Setup (Bodyweight + 6 Compounds)</h2>
-              <p class="text-xs text-slate-400 mt-0.5">Enter your bodyweight and 1RM (kg) for these 6 lifts. Bodyweight moves (Pull-Ups, Chin-Ups, Dips, Push-Ups) subtract BW automatically. Guides show in <span class="italic text-amber-400">italic amber</span>.</p>
+              <p class="text-xs text-slate-400 mt-0.5">Enter your bodyweight and 1RM (kg) for these 6 lifts. Bodyweight moves (Pull-Ups, Chin-Ups, Push-Ups) subtract BW automatically. Guides show in <span class="italic text-amber-400">italic amber</span>.</p>
             </div>
             <button onclick="clearAllOneRm()" class="tap-pop shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-[11px] font-bold text-rose-300">Clear</button>
           </div>
