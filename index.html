@@ -325,10 +325,11 @@
           history: parsed.history || {},
           notes: parsed.notes || {},
           subs: parsed.subs || {},
-          oneRm: parsed.oneRm || {}
+          oneRm: parsed.oneRm || {},
+          setCounts: parsed.setCounts || {}
         };
       } catch (e) {
-        return { logs: {}, prev: {}, history: {}, notes: {}, subs: {}, oneRm: {} };
+        return { logs: {}, prev: {}, history: {}, notes: {}, subs: {}, oneRm: {}, setCounts: {} };
       }
     }
 
@@ -678,7 +679,8 @@
           history: { ...state.history, ...(parsed.history || {}) },
           notes: { ...state.notes, ...(parsed.notes || {}) },
           subs: { ...state.subs, ...(parsed.subs || {}) },
-          oneRm: { ...(state.oneRm || {}), ...(parsed.oneRm || {}) }
+          oneRm: { ...(state.oneRm || {}), ...(parsed.oneRm || {}) },
+          setCounts: { ...(state.setCounts || {}), ...(parsed.setCounts || {}) }
         };
         saveState();
         renderAudit();
@@ -893,6 +895,34 @@
       window.scrollTo({ top: 0, behavior: 'instant' });
     }
 
+    const MAX_SETS_PER_EXERCISE = 10;
+
+    // Effective set count: the routine default, or the larger count saved via the + Set button
+    function getSetCount(ex) {
+      const saved = parseInt(state.setCounts && state.setCounts[ex.id], 10);
+      return saved > ex.sets ? Math.min(saved, MAX_SETS_PER_EXERCISE) : ex.sets;
+    }
+
+    function addSet(exId) {
+      let foundEx = null;
+      Object.values(WORKOUT_DATA).forEach(day => {
+        day.blocks.forEach(b => {
+          b.exercises.forEach(ex => { if (ex.id === exId) foundEx = ex; });
+        });
+      });
+      if (!foundEx) return;
+      const current = getSetCount(foundEx);
+      if (current >= MAX_SETS_PER_EXERCISE) {
+        showToast(`Max ${MAX_SETS_PER_EXERCISE} sets per exercise`);
+        return;
+      }
+      if (!state.setCounts) state.setCounts = {};
+      state.setCounts[exId] = current + 1;
+      saveState();
+      renderWorkout(activeTab);
+      showToast('Set added');
+    }
+
     function getSetData(exId, idx) {
       if (!state.logs[exId]) state.logs[exId] = [];
       if (!state.logs[exId][idx]) state.logs[exId][idx] = { kg: '', reps: '', done: false };
@@ -979,9 +1009,10 @@
               <div class="space-y-2">
           `;
 
-          for (let i = 0; i < ex.sets; i++) {
+          const setCount = getSetCount(ex);
+          for (let i = 0; i < setCount; i++) {
             const set = getSetData(ex.id, i);
-            const isFinalSet = Boolean(ex.isFinal && i === ex.sets - 1);
+            const isFinalSet = Boolean(ex.isFinal && i === setCount - 1);
             const setLabel = isMyo ? (i === 0 ? 'Act' : 'Myo') : `Set ${i + 1}`;
             const hasRealData = Boolean(set.kg || set.reps || (state.prev[ex.id] && state.prev[ex.id].maxKg));
             const suggestion = !hasRealData ? getSuggestedStart(ex) : null;
@@ -1031,6 +1062,7 @@
           }
 
           html += `</div>
+              <button onclick="addSet('${ex.id}')" class="tap-pop w-full py-1.5 rounded-xl bg-slate-800/60 border border-dashed border-slate-700 text-[11px] font-bold text-slate-400 hover:text-white transition">+ Set</button>
               <input
                 type="text"
                 placeholder="Form note (optional)..."

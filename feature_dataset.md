@@ -2,7 +2,7 @@
 
 A complete tracker of every feature request for **`index.html`**. Every update to `index.html` must be cross-checked against all **Active** items below.
 
-## Active / Approved Features (21)
+## Active / Approved Features (22)
 
 | ID | Feature | Implementation Details | Status |
 | :--- | :--- | :--- | :--- |
@@ -21,12 +21,13 @@ A complete tracker of every feature request for **`index.html`**. Every update t
 | F13 | **Form notes** | Per-exercise optional note input persisted in `state.notes` | Active |
 | F14 | **`Last:` history & pre-fill on finish** | Finishing a workout saves to `state.history` / `state.prev`, clears `done` checkmarks, and keeps last `kg` & `reps` pre-filled | Active |
 | F15 | **Clickable exercise history & PB modal** | Tapping any exercise name or `Last:` tag opens `#history-modal` showing PB weight/reps and last 3 sessions | Active |
-| F16 | **JSON Backup & Restore (Audit tab)** | Download JSON, Import JSON, Copy JSON, and Restore Pasted merging `logs`, `prev`, `history`, `notes`, `subs`, and `oneRm` | Active |
+| F16 | **JSON Backup & Restore (Audit tab)** | Download JSON, Import JSON, Copy JSON, and Restore Pasted merging `logs`, `prev`, `history`, `notes`, `subs`, `oneRm`, and `setCounts` | Active |
 | F17 | **Plain Text Export (Audit tab)** | Copy Plain Text and Download `.txt` report of all sets, notes, substitutes, and `Last:` history | Active |
 | F18 | **Screen Wake Lock (`Wake` + auto re-request)** | Manual **Wake** toggle + auto-request on session start + re-request on `visibilitychange` when returning to app | Active |
 | F19 | **HTML escaping (`escapeHtml`)** | Sanitizes substitute names, notes, inputs, and history strings injected into `innerHTML` | Active |
 | F20 | **Myo-rep set labels (`Act` / `Myo`)** | Myo-rep exercises display `Act` and `Myo` instead of `Set 1` / `Set 2` | Active |
 | F21 | **1RM starting-weight & reps guide (BW + 6 Compounds, KG-only equipment rounding)** | `state.oneRm` stores Bodyweight + 6 core compound 1RMs (Bench, Lat Pulldown, Cable Row, Squat, RDL, Shoulder Press) in Audit tab and estimates italic amber starting guides via ratios + Epley formula, subtracting bodyweight for Pull-Ups, Chin-Ups, and Push-Ups (Dips removed from the routine, see change log; Weighted Leg Raises carry no guide), and snapping weights to realistic kg-only equipment increments (DB: 1 kg ≤10 kg / 2 kg even >10 kg; BB & Cable/Machine: 2.5 kg; Leg Press: 5 kg; BW: 2.5 kg). Bodyweight movements show no guide until Bodyweight is entered, so a total load is never shown as added weight | Active |
+| F22 | **`+ Set` button on every exercise** | Dashed `+ Set` button under each exercise's set rows adds one extra set (max 10). Saved per exercise in `state.setCounts` (device-only, persists across sessions, included in JSON backup/restore). `getSetCount(ex)` drives rendering, and the final `Done` button follows the last set. Extra sets can be left blank; there is no remove/swipe (declined) | Active |
 
 ---
 
