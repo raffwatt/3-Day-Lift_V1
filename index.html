@@ -143,6 +143,12 @@
   <!-- TOAST NOTIFICATION -->
   <div id="toast" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-sky-500 text-slate-950 text-xs font-extrabold shadow-lg whitespace-nowrap"></div>
 
+  <!-- UNDO TOAST (set removed with data) -->
+  <div id="undo-toast" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 pl-4 pr-1.5 py-1.5 rounded-full bg-slate-800 border border-slate-600 text-slate-100 text-xs font-bold shadow-lg whitespace-nowrap">
+    <span>Set removed</span>
+    <button onclick="undoRemoveSet()" class="tap-pop px-3 py-1 rounded-full bg-sky-500 text-slate-950 text-xs font-extrabold">Undo</button>
+  </div>
+
   <!-- FINISH WORKOUT CONFIRM MODAL -->
   <div id="finish-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="w-full max-w-sm bg-slate-900 border border-slate-700 rounded-2xl p-5 shadow-2xl space-y-4">
@@ -903,24 +909,88 @@
       return saved > ex.sets ? Math.min(saved, MAX_SETS_PER_EXERCISE) : ex.sets;
     }
 
-    function addSet(exId) {
-      let foundEx = null;
+    function findExercise(exId) {
+      let found = null;
       Object.values(WORKOUT_DATA).forEach(day => {
         day.blocks.forEach(b => {
-          b.exercises.forEach(ex => { if (ex.id === exId) foundEx = ex; });
+          b.exercises.forEach(ex => { if (ex.id === exId) found = ex; });
         });
       });
+      return found;
+    }
+
+    function addSet(exId) {
+      const foundEx = findExercise(exId);
       if (!foundEx) return;
       const current = getSetCount(foundEx);
       if (current >= MAX_SETS_PER_EXERCISE) {
         showToast(`Max ${MAX_SETS_PER_EXERCISE} sets per exercise`);
         return;
       }
+      clearUndo();
       if (!state.setCounts) state.setCounts = {};
       state.setCounts[exId] = current + 1;
       saveState();
       renderWorkout(activeTab);
       showToast('Set added');
+    }
+
+    // Remove the last EXTRA set only; routine sets can never be removed
+    let pendingUndo = null;
+
+    function clearUndo() {
+      pendingUndo = null;
+      const el = document.getElementById('undo-toast');
+      if (el) {
+        clearTimeout(el._t);
+        el.classList.add('hidden');
+      }
+    }
+
+    function removeLastExtraSet(exId) {
+      const ex = findExercise(exId);
+      if (!ex) return;
+      const current = getSetCount(ex);
+      if (current <= ex.sets) return;
+      clearUndo();
+      const idx = current - 1;
+      const entry = state.logs[exId] && state.logs[exId][idx];
+      const removed = entry ? { kg: entry.kg, reps: entry.reps, done: entry.done } : null;
+      const hasData = Boolean(removed && (removed.kg || removed.reps || removed.done));
+      if (state.logs[exId]) state.logs[exId].length = Math.min(state.logs[exId].length, idx);
+      if (idx > ex.sets) state.setCounts[exId] = idx;
+      else delete state.setCounts[exId];
+      saveState();
+      renderWorkout(activeTab);
+      if (!hasData) {
+        showToast('Set removed');
+        return;
+      }
+      pendingUndo = { exId, idx, count: current, data: removed };
+      const el = document.getElementById('undo-toast');
+      const plain = document.getElementById('toast');
+      if (plain) plain.classList.add('hidden');
+      if (el) {
+        el.classList.remove('hidden');
+        clearTimeout(el._t);
+        el._t = setTimeout(clearUndo, 5000);
+      }
+    }
+
+    function undoRemoveSet() {
+      const u = pendingUndo;
+      clearUndo();
+      if (!u) return;
+      const ex = findExercise(u.exId);
+      // Ignore if the set count changed since the removal
+      if (!ex || getSetCount(ex) !== u.count - 1) return;
+      if (!state.setCounts) state.setCounts = {};
+      state.setCounts[u.exId] = u.count;
+      if (!state.logs[u.exId]) state.logs[u.exId] = [];
+      state.logs[u.exId][u.idx] = u.data;
+      saveState();
+      renderWorkout(activeTab);
+      showToast('Set restored');
     }
 
     function getSetData(exId, idx) {
@@ -1014,14 +1084,15 @@
             const set = getSetData(ex.id, i);
             const isFinalSet = Boolean(ex.isFinal && i === setCount - 1);
             const setLabel = isMyo ? (i === 0 ? 'Act' : 'Myo') : `Set ${i + 1}`;
+            const isExtraSet = i >= ex.sets;
             const hasRealData = Boolean(set.kg || set.reps || (state.prev[ex.id] && state.prev[ex.id].maxKg));
             const suggestion = !hasRealData ? getSuggestedStart(ex) : null;
             const kgPlaceholder = suggestion ? `${suggestion.kg}` : 'kg';
             const repsPlaceholder = suggestion ? `${suggestion.reps}` : 'reps';
             const guideClass = suggestion ? 'italic placeholder-amber-400/80 border-amber-500/40' : 'placeholder-slate-500 border-slate-700';
             html += `
-                <div class="grid grid-cols-12 gap-2 items-center ${set.done ? 'opacity-70' : ''}">
-                  <div class="col-span-2 text-xs font-bold ${isMyo ? 'text-amber-300' : 'text-slate-400'} pl-1">${setLabel}</div>
+                <div class="grid grid-cols-12 gap-2 items-center ${set.done ? 'opacity-70' : ''} ${isExtraSet ? 'bg-sky-500/10 border-l-2 border-sky-400/60 rounded-lg py-1 -mx-1 px-1' : ''}">
+                  <div class="col-span-2 text-xs font-bold ${isMyo ? 'text-amber-300' : isExtraSet ? 'text-sky-300' : 'text-slate-400'} pl-1">${setLabel}</div>
                   <div class="col-span-4">
                     <input
                       type="number"
@@ -1062,7 +1133,15 @@
           }
 
           html += `</div>
-              <button onclick="addSet('${ex.id}')" class="tap-pop w-full py-1.5 rounded-xl bg-slate-800/60 border border-dashed border-slate-700 text-[11px] font-bold text-slate-400 hover:text-white transition">+ Set</button>
+              <div class="flex gap-2">
+                <button
+                  onclick="removeLastExtraSet('${ex.id}')"
+                  ${setCount > ex.sets ? '' : 'disabled'}
+                  aria-label="Remove last extra set"
+                  class="tap-pop w-14 py-1.5 rounded-xl bg-slate-800/60 border border-dashed border-slate-700 text-[13px] font-bold transition ${setCount > ex.sets ? 'text-slate-300 hover:text-white' : 'text-slate-600 opacity-40 pointer-events-none'}"
+                >−</button>
+                <button onclick="addSet('${ex.id}')" class="tap-pop flex-1 py-1.5 rounded-xl bg-slate-800/60 border border-dashed border-slate-700 text-[11px] font-bold text-slate-400 hover:text-white transition">+ Set</button>
+              </div>
               <input
                 type="text"
                 placeholder="Form note (optional)..."
