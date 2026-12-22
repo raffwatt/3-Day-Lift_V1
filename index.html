@@ -191,7 +191,7 @@
             zone: 'Bench + Pull-Up Bar + Floor',
             exercises: [
               { id: 'd1_a1', code: 'A1', name: 'Incline DB Bench Press (30°)', target: '3 × 6–12', rir: '1–2 RIR', rest: 45, sets: 3 },
-              { id: 'd1_a2', code: 'A2', name: 'Pull-Ups', target: '3 × 6–12', rir: '1–2 RIR', rest: 45, sets: 3 },
+              { id: 'd1_a2', code: 'A2', name: 'Neutral Grip Pull-Ups', target: '3 × 6–12', rir: '1–2 RIR', rest: 45, sets: 3 },
               { id: 'd1_a3', code: 'A3', name: 'Bicycle Crunch', target: '3 × 12–20', rir: '0–1 RIR', rest: 60, sets: 3 }
             ]
           },
@@ -223,7 +223,7 @@
             exercises: [
               { id: 'd2_a1', code: 'A1', name: 'Leg Press', target: '3 × 6–12', rir: '1–2 RIR', rest: 30, sets: 3 },
               { id: 'd2_a2', code: 'A2', name: 'Calf Raise on Leg Press', target: '3 × 8–12', rir: '0 RIR', rest: 30, sets: 3 },
-              { id: 'd2_a3', code: 'A3', name: 'Push-Ups (to failure)', target: '3 × AMRAP', rir: '0 RIR', rest: 60, sets: 3 }
+              { id: 'd2_a3', code: 'A3', name: 'Half-Rep Push-Ups (to failure)', target: '3 × AMRAP', rir: '0 RIR', rest: 60, sets: 3 }
             ]
           },
           {
@@ -231,7 +231,7 @@
             zone: 'Cable Station',
             exercises: [
               { id: 'd2_b1', code: 'B1', name: 'Seated Cable Row', target: '3 × 6–12', rir: '1–2 RIR', rest: 30, sets: 3 },
-              { id: 'd2_b2', code: 'B2', name: 'Bent-Over Rear Delt Fly', target: '1×10–15 + 1 Myo (1.5)', rir: '0 RIR', rest: 15, sets: 2 }
+              { id: 'd2_b2', code: 'B2', name: 'Bent-Over Rear Delt Fly', target: '2 × 12–15', rir: '0–1 RIR', rest: 30, sets: 2 }
             ]
           },
           {
@@ -259,9 +259,9 @@
           },
           {
             label: 'Block 2 — Superset',
-            zone: 'Pec Deck + DB Zone',
+            zone: 'Pec Deck + Bands',
             exercises: [
-              { id: 'd3_b1', code: 'B1', name: 'Dumbbell Lateral Raise', target: '3 × 12–15', rir: '0–1 RIR', rest: 30, sets: 3 },
+              { id: 'd3_b1', code: 'B1', name: 'Band Lateral Raise', target: '3 × 12–15', rir: '0–1 RIR', rest: 30, sets: 3 },
               { id: 'd3_b2', code: 'B2', name: 'Pec Deck', target: '2 × 8–12', rir: '0–1 RIR', rest: 60, sets: 2 }
             ]
           },
@@ -284,8 +284,8 @@
       { group: 'Quads', pri: '6.0', sec: '1.5', total: '7.5', status: 'Good', notes: 'Pri: D2 A1 (3), D3 A2 (3) • Sec: D1 B1 BB RDL (1.5)' },
       { group: 'Hamstrings', pri: '6.0', sec: '1.5', total: '7.5', status: 'Good', notes: 'Pri: D1 B1 BB RDL (3), D1 C1 (1.5), D3 C1 (1.5) • Sec: D2 A1 (1.5)' },
       { group: 'Biceps', pri: '1.5', sec: '4.5', total: '6.0', status: 'Good', notes: 'Pri: D2 C2 (1.5) • Sec: D1 A2, D2 B1, D3 A3 (1.5 ea)' },
-      { group: 'Side Delts', pri: '5.0', sec: '0.75', total: '5.75', status: 'Good', notes: 'Pri: D1 B2 (2), D3 B1 (3) • Sec: D2 B2 Rear Delt Fly (0.75)' },
-      { group: 'Rear Delts', pri: '1.5', sec: '1.5', total: '3.0', status: 'Maint.', notes: 'Pri: D2 B2 Rear Delt Fly (1.5) • Sec: D2 B1 Cable Row (1.5)' },
+      { group: 'Side Delts', pri: '5.0', sec: '1.0', total: '6.0', status: 'Good', notes: 'Pri: D1 B2 (2), D3 B1 Band Lateral Raise (3) • Sec: D2 B2 Rear Delt Fly (1.0)' },
+      { group: 'Rear Delts', pri: '2.0', sec: '1.5', total: '3.5', status: 'Maint.', notes: 'Pri: D2 B2 Rear Delt Fly (2) • Sec: D2 B1 Cable Row (1.5)' },
       { group: 'Calves', pri: '3.0', sec: '0.0', total: '3.0', status: 'Maint.', notes: 'Pri: D2 A2 Calf Raise on Leg Press (3)' },
       { group: 'Abs / Core', pri: '4.5', sec: '0.0', total: '4.5', status: 'Maint.', notes: 'Pri: D1 A3 Bicycle Crunch (3), D3 C2 Weighted Leg Raises (1.5)' }
     ];
@@ -529,7 +529,7 @@
       d3_a1: { base: 'bench', ratio: 0.90, eq: 'machine' },               // Machine Chest Press
       d3_a2: { base: 'squat', ratio: 0.35, eq: 'db' },                    // Heels-Elevated DB Goblet Squat
       d3_a3: { base: 'lat_pulldown', ratio: 1.0, bwFactor: 1.0, eq: 'bw' }, // Chin-Ups (total = BW + added)
-      d3_b1: { base: 'shoulder_press', ratio: 0.22, eq: 'db' },           // DB Lateral Raise (per DB)
+      d3_b1: null,                                                        // Band Lateral Raise (band tension, no kg guide)
       d3_b2: { base: 'bench', ratio: 0.65, eq: 'machine' },               // Pec Deck
       d3_c1: { base: 'rdl', ratio: 0.50, eq: 'machine' },                 // Hamstring Curls
       d3_c2_lr: null                                                      // Weighted Leg Raises (added load only, no 1RM guide)
