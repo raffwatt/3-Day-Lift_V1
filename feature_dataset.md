@@ -2,7 +2,7 @@
 
 A complete tracker of every feature request for **`index.html`**. Every update to `index.html` must be cross-checked against all **Active** items below.
 
-## Active / Approved Features (23)
+## Active / Approved Features (24)
 
 | ID | Feature | Implementation Details | Status |
 | :--- | :--- | :--- | :--- |
@@ -21,7 +21,7 @@ A complete tracker of every feature request for **`index.html`**. Every update t
 | F13 | **Form notes** | Per-exercise optional note input persisted in `state.notes` | Active |
 | F14 | **`Last:` history & pre-fill on finish** | Finishing a workout saves to `state.history` / `state.prev`, clears `done` checkmarks, and keeps last `kg` & `reps` pre-filled | Active |
 | F15 | **Clickable exercise history & PB modal** | Tapping any exercise name or `Last:` tag opens `#history-modal` showing PB weight/reps and last 3 sessions | Active |
-| F16 | **JSON Backup & Restore (Audit tab)** | Download JSON, Import JSON, Copy JSON, and Restore Pasted merging `logs`, `prev`, `history`, `notes`, `subs`, `oneRm`, and `setCounts` | Active |
+| F16 | **JSON Backup & Restore (Audit tab)** | Download JSON, Import JSON, Copy JSON, and Restore Pasted merging `logs`, `prev`, `history`, `notes`, `subs`, `oneRm`, `setCounts`, and `subOptions` (suggestion lists are unioned, never overwritten) | Active |
 | F17 | **Plain Text Export (Audit tab)** | Copy Plain Text and Download `.txt` report of all sets, notes, substitutes, and `Last:` history | Active |
 | F18 | **Screen Wake Lock (`Wake` + auto re-request)** | Manual **Wake** toggle + auto-request on session start + re-request on `visibilitychange` when returning to app | Active |
 | F19 | **HTML escaping (`escapeHtml`)** | Sanitizes substitute names, notes, inputs, and history strings injected into `innerHTML` | Active |
@@ -29,6 +29,7 @@ A complete tracker of every feature request for **`index.html`**. Every update t
 | F21 | **1RM starting-weight & reps guide (BW + 6 Compounds, KG-only equipment rounding)** | `state.oneRm` stores Bodyweight + 6 core compound 1RMs (Bench, Lat Pulldown, Cable Row, Squat, RDL, Shoulder Press) in Audit tab and estimates italic amber starting guides via ratios + Epley formula, subtracting bodyweight for Pull-Ups, Chin-Ups, and Push-Ups (Dips removed from the routine, see change log; Weighted Leg Raises and Band Lateral Raises carry no guide), and snapping weights to realistic kg-only equipment increments (DB: 1 kg ≤10 kg / 2 kg even >10 kg; BB & Cable/Machine: 2.5 kg; Leg Press: 5 kg; BW: 2.5 kg). Bodyweight movements show no guide until Bodyweight is entered, so a total load is never shown as added weight | Active |
 | F22 | **`+ Set` / `−` buttons on every exercise** | Split button row under each exercise's sets: `+ Set` adds one extra set (max 10), `−` removes the last **extra** set only (greyed out at the routine count, routine sets can never be removed). Extra rows are tinted sky blue with a left accent. Removing an empty extra set is silent; removing one with kg/reps/✓ shows a 5-second `Set removed · Undo` toast that restores the exact data (ignored if the set count changed since). Saved per exercise in `state.setCounts` (device-only, persists across sessions, included in JSON backup/restore). `getSetCount(ex)` drives rendering, and the final `Done` button follows the last set. Swipe-to-remove and auto-reset of extras on finish were declined | Active |
 | F23 | **Auto-start session timer on first data entry** | The count-up timer starts itself on the first kg/reps entry, set tick or form note (`autoStartSessionTimer()`), and also requests Wake Lock like the Start button. It never restarts a timer that was paused manually or already has elapsed time; after Reset the next entry starts it again. Manual Start/Pause/Reset still work | Active |
+| F24 | **Substitute suggestions (previous subs)** | The Sub modal lists subs you've used before as one-tap chips: tapping one applies it instantly. Saved per exercise in `state.subOptions` (max 12, newest first); a second group shows subs used on other exercises. Typed names are tidied (extra spaces trimmed) and matched case-insensitively against everything saved, so "seated CABLE row" reuses the existing "Seated Cable Row" instead of creating a duplicate. Each inactive chip has a ✕ to delete a mistyped suggestion; the active one can't be removed. Resetting a sub keeps it in the list. An existing sub is added to the list the first time the modal opens. The keyboard only auto-opens when there are no suggestions. Chips are built with `textContent` (no `innerHTML`) | Active |
 
 ---
 

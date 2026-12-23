@@ -118,6 +118,7 @@
         placeholder="e.g., Lat Pulldown"
         class="set-input w-full text-base bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-white placeholder-slate-500"
       />
+      <div id="sub-suggestions" class="space-y-2 max-h-52 overflow-y-auto"></div>
       <div class="grid grid-cols-3 gap-2">
         <button onclick="clearSubstitute()" class="tap-pop py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-rose-300">Reset</button>
         <button onclick="closeSubModal()" class="tap-pop py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-slate-300">Cancel</button>
@@ -332,10 +333,11 @@
           notes: parsed.notes || {},
           subs: parsed.subs || {},
           oneRm: parsed.oneRm || {},
-          setCounts: parsed.setCounts || {}
+          setCounts: parsed.setCounts || {},
+          subOptions: parsed.subOptions || {}
         };
       } catch (e) {
-        return { logs: {}, prev: {}, history: {}, notes: {}, subs: {}, oneRm: {}, setCounts: {} };
+        return { logs: {}, prev: {}, history: {}, notes: {}, subs: {}, oneRm: {}, setCounts: {}, subOptions: {} };
       }
     }
 
@@ -404,8 +406,16 @@
       activeSubExId = exId;
       document.getElementById('sub-modal-original').textContent = `Default: ${originalName}`;
       document.getElementById('sub-modal-input').value = state.subs[exId] || '';
+      // Make sure a sub saved before suggestions existed is remembered too
+      if (state.subs[exId]) {
+        rememberSub(exId, state.subs[exId]);
+        saveState();
+      }
+      renderSubSuggestions(exId);
       document.getElementById('sub-modal').classList.remove('hidden');
-      setTimeout(() => document.getElementById('sub-modal-input').focus(), 50);
+      // With suggestions showing, don't pop the keyboard over them; tap the box to type a new one
+      const hasChips = Boolean(document.querySelector('#sub-suggestions button'));
+      if (!hasChips) setTimeout(() => document.getElementById('sub-modal-input').focus(), 50);
     }
 
     function closeSubModal() {
@@ -468,9 +478,127 @@
       el._t = setTimeout(() => el.classList.add('hidden'), 2400);
     }
 
+    // ---- Substitute suggestions (previous subs, saved per exercise) ----
+    const MAX_SUB_OPTIONS = 12;
+
+    function normalizeSubName(name) {
+      return String(name || '').replace(/\s+/g, ' ').trim();
+    }
+
+    // Reuse an existing spelling when the same name (ignoring case/extra spaces) is already known anywhere
+    function findKnownSub(name) {
+      const key = name.toLowerCase();
+      let hit = null;
+      Object.values(state.subOptions || {}).forEach(list => {
+        (list || []).forEach(n => { if (!hit && String(n).toLowerCase() === key) hit = n; });
+      });
+      return hit;
+    }
+
+    function rememberSub(exId, rawName) {
+      const typed = normalizeSubName(rawName);
+      if (!typed) return '';
+      if (!state.subOptions) state.subOptions = {};
+      const canonical = findKnownSub(typed) || typed;
+      const list = state.subOptions[exId] || [];
+      state.subOptions[exId] = [canonical, ...list.filter(n => n !== canonical)].slice(0, MAX_SUB_OPTIONS);
+      return canonical;
+    }
+
+    function mergeSubOptions(a, b) {
+      const left = a || {};
+      const right = b || {};
+      const out = {};
+      new Set([...Object.keys(left), ...Object.keys(right)]).forEach(id => {
+        const seen = new Set();
+        out[id] = [...(right[id] || []), ...(left[id] || [])].filter(n => {
+          const k = String(n).toLowerCase();
+          if (seen.has(k)) return false;
+          seen.add(k);
+          return true;
+        }).slice(0, MAX_SUB_OPTIONS);
+      });
+      return out;
+    }
+
+    function makeSubChip(exId, name, removable) {
+      const isActive = state.subs[exId] === name;
+      const wrap = document.createElement('div');
+      wrap.className = 'inline-flex items-center rounded-full border ' + (isActive ? 'border-sky-400 bg-sky-500/15' : 'border-slate-700 bg-slate-800');
+      const pick = document.createElement('button');
+      pick.type = 'button';
+      pick.className = 'tap-pop px-3 py-1.5 text-xs font-bold text-slate-100';
+      pick.textContent = name;
+      pick.addEventListener('click', () => applySubOption(name));
+      wrap.appendChild(pick);
+      if (removable && !isActive) {
+        const x = document.createElement('button');
+        x.type = 'button';
+        x.setAttribute('aria-label', `Remove ${name} from suggestions`);
+        x.className = 'tap-pop pl-0.5 pr-2.5 py-1.5 text-xs font-bold text-slate-500 hover:text-rose-300';
+        x.textContent = '✕';
+        x.addEventListener('click', e => { e.stopPropagation(); removeSubOption(exId, name); });
+        wrap.appendChild(x);
+      }
+      return wrap;
+    }
+
+    function renderSubSuggestions(exId) {
+      const box = document.getElementById('sub-suggestions');
+      if (!box) return;
+      box.textContent = '';
+      const own = (state.subOptions && state.subOptions[exId]) || [];
+      const ownKeys = new Set(own.map(n => n.toLowerCase()));
+      const others = [];
+      Object.keys(state.subOptions || {}).forEach(id => {
+        if (id === exId) return;
+        (state.subOptions[id] || []).forEach(n => {
+          const k = n.toLowerCase();
+          if (!ownKeys.has(k) && !others.some(o => o.toLowerCase() === k)) others.push(n);
+        });
+      });
+
+      const addGroup = (label, names, removable) => {
+        if (!names.length) return;
+        const group = document.createElement('div');
+        group.className = 'space-y-1.5';
+        const title = document.createElement('div');
+        title.className = 'text-[10px] font-bold uppercase tracking-wide text-slate-500';
+        title.textContent = label;
+        const chips = document.createElement('div');
+        chips.className = 'flex flex-wrap gap-1.5';
+        names.forEach(n => chips.appendChild(makeSubChip(exId, n, removable)));
+        group.appendChild(title);
+        group.appendChild(chips);
+        box.appendChild(group);
+      };
+
+      addGroup('Previous subs for this exercise', own, true);
+      addGroup('Used on other exercises', others.slice(0, 8), false);
+      if (!own.length && !others.length) {
+        const hint = document.createElement('p');
+        hint.className = 'text-[11px] text-slate-500';
+        hint.textContent = 'Subs you save show up here for one-tap reuse.';
+        box.appendChild(hint);
+      }
+    }
+
+    function applySubOption(name) {
+      document.getElementById('sub-modal-input').value = name;
+      saveSubstitute();
+    }
+
+    function removeSubOption(exId, name) {
+      if (!state.subOptions || !state.subOptions[exId]) return;
+      state.subOptions[exId] = state.subOptions[exId].filter(n => n !== name);
+      saveState();
+      renderSubSuggestions(exId);
+    }
+
     function saveSubstitute() {
       if (!activeSubExId) return;
-      const val = document.getElementById('sub-modal-input').value.trim();
+      const typed = normalizeSubName(document.getElementById('sub-modal-input').value);
+      const val = typed ? rememberSub(activeSubExId, typed) : '';
       if (val) state.subs[activeSubExId] = val;
       else delete state.subs[activeSubExId];
       saveState();
@@ -481,6 +609,8 @@
 
     function clearSubstitute() {
       if (!activeSubExId) return;
+      // Keep the sub you are resetting in the suggestions so it is one tap to bring back
+      if (state.subs[activeSubExId]) rememberSub(activeSubExId, state.subs[activeSubExId]);
       delete state.subs[activeSubExId];
       saveState();
       closeSubModal();
@@ -687,7 +817,8 @@
           notes: { ...state.notes, ...(parsed.notes || {}) },
           subs: { ...state.subs, ...(parsed.subs || {}) },
           oneRm: { ...(state.oneRm || {}), ...(parsed.oneRm || {}) },
-          setCounts: { ...(state.setCounts || {}), ...(parsed.setCounts || {}) }
+          setCounts: { ...(state.setCounts || {}), ...(parsed.setCounts || {}) },
+          subOptions: mergeSubOptions(state.subOptions, parsed.subOptions)
         };
         saveState();
         renderAudit();
