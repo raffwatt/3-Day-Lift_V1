@@ -228,8 +228,8 @@
             zone: 'Leg Press + Floor',
             exercises: [
               { id: 'd2_a1', code: 'A1', name: 'Leg Press', target: '3 × 6–12', rir: '1–2 RIR', rest: 30, sets: 3 },
-              { id: 'd2_a2', code: 'A2', name: 'Calf Raise on Leg Press', target: '3 × 8–12', rir: '0 RIR', rest: 30, sets: 3 },
-              { id: 'd2_a3', code: 'A3', name: 'Half-Rep Push-Ups (to failure)', target: '3 × AMRAP', rir: '0 RIR', rest: 60, sets: 3 }
+              { id: 'd2_a2', code: 'A2', name: 'Calf Raise on Leg Press', target: '2 × 10–15', rir: '0 RIR', rest: 30, sets: 2 },
+              { id: 'd2_a3', code: 'A3', name: 'Push-Ups (to failure)', target: '2 × AMRAP', rir: '0 RIR', rest: 60, sets: 2 }
             ]
           },
           {
@@ -284,15 +284,15 @@
     };
 
     const AUDIT_DATA = [
-      { group: 'Chest', pri: '11.0', sec: '0.0', total: '11.0', status: 'Met', notes: 'Pri: D1 A1 (3), D2 A3 (3), D3 A1 (3), D3 B2 (2)' },
+      { group: 'Chest', pri: '10.0', sec: '0.0', total: '10.0', status: 'Met', notes: 'Pri: D1 A1 (3), D2 A3 (2), D3 A1 (3), D3 B2 (2)' },
       { group: 'Lats / Back', pri: '9.0', sec: '1.5', total: '10.5', status: 'Met', notes: 'Pri: D1 A2 (3), D2 B1 (3), D3 A3 (3) • Sec: D1 B1 BB RDL (1.5)' },
-      { group: 'Triceps', pri: '3.0', sec: '4.5', total: '7.5', status: 'Good', notes: 'Pri: D1 C2 (1.5), D2 C1 (1.5) • Sec: D1 A1, D2 A3, D3 A1 (1.5 ea)' },
+      { group: 'Triceps', pri: '3.0', sec: '4.0', total: '7.0', status: 'Good', notes: 'Pri: D1 C2 (1.5), D2 C1 (1.5) • Sec: D1 A1 (1.5), D2 A3 (1.0), D3 A1 (1.5)' },
       { group: 'Quads', pri: '6.0', sec: '1.5', total: '7.5', status: 'Good', notes: 'Pri: D2 A1 (3), D3 A2 (3) • Sec: D1 B1 BB RDL (1.5)' },
       { group: 'Hamstrings', pri: '6.0', sec: '1.5', total: '7.5', status: 'Good', notes: 'Pri: D1 B1 BB RDL (3), D1 C1 (1.5), D3 C1 (1.5) • Sec: D2 A1 (1.5)' },
       { group: 'Biceps', pri: '1.5', sec: '4.5', total: '6.0', status: 'Good', notes: 'Pri: D2 C2 (1.5) • Sec: D1 A2, D2 B1, D3 A3 (1.5 ea)' },
       { group: 'Side Delts', pri: '5.0', sec: '1.0', total: '6.0', status: 'Good', notes: 'Pri: D1 B2 (2), D3 B1 Band Lateral Raise (3) • Sec: D2 B2 Rear Delt Fly (1.0)' },
       { group: 'Rear Delts', pri: '2.0', sec: '1.5', total: '3.5', status: 'Maint.', notes: 'Pri: D2 B2 Rear Delt Fly (2) • Sec: D2 B1 Cable Row (1.5)' },
-      { group: 'Calves', pri: '3.0', sec: '0.0', total: '3.0', status: 'Maint.', notes: 'Pri: D2 A2 Calf Raise on Leg Press (3)' },
+      { group: 'Calves', pri: '2.0', sec: '0.0', total: '2.0', status: 'Maint.', notes: 'Pri: D2 A2 Calf Raise on Leg Press (2)' },
       { group: 'Abs / Core', pri: '4.5', sec: '0.0', total: '4.5', status: 'Maint.', notes: 'Pri: D1 A3 Bicycle Crunch (3), D3 C2 Weighted Leg Raises (1.5)' }
     ];
 
@@ -492,6 +492,7 @@
       if (value.trim()) state.notes[exId] = value;
       else delete state.notes[exId];
       saveState();
+      if (value.trim()) autoStartSessionTimer();
     }
 
     function getTargetRepMidpoint(target) {
@@ -751,29 +752,95 @@
       document.addEventListener(evt, unlockAudio, { passive: true });
     });
 
-    function playChime(times = 1) {
+    // ---- Chime tuning ----
+    const CHIME_VOLUME = 0.5;          // was 0.08 (barely audible through AirPods)
+    const CHIME_LEAD_IN_SEC = 0.18;    // near-silent lead-in so Bluetooth earbuds wake before the first beep
+    const DUCK_OTHER_AUDIO = true;     // set false to go back to plain mixing if music/podcasts ever pause
+
+    // Audio Session type: 'ambient' mixes with other audio. 'transient' is meant for short notification
+    // sounds that play over other audio and may duck it. Both keep other audio playing.
+    function setAudioSessionType(type) {
       try {
-        const ctx = getAudioCtx();
+        if (navigator.audioSession) navigator.audioSession.type = type;
+      } catch (e) {}
+    }
+
+    function withTimeout(promise, ms) {
+      return Promise.race([promise, new Promise(resolve => setTimeout(resolve, ms))]);
+    }
+
+    // iOS can leave a context 'suspended' or 'interrupted' after route changes (AirPods) or other audio.
+    // Try to resume it; if it is still stuck, rebuild it once.
+    async function ensureAudioRunning() {
+      let ctx = getAudioCtx();
+      if (!ctx) return null;
+      if (ctx.state !== 'running') {
+        try { await withTimeout(ctx.resume(), 400); } catch (e) {}
+      }
+      if (ctx.state !== 'running') {
+        try { ctx.close(); } catch (e) {}
+        audioCtx = null;
+        ctx = getAudioCtx();
         if (ctx) {
-          if (ctx.state !== 'running') ctx.resume();
-          const t0 = ctx.currentTime;
+          try { await withTimeout(ctx.resume(), 400); } catch (e) {}
+        }
+      }
+      return ctx;
+    }
+
+    let audioDuckTimer = null;
+
+    async function playChime(times = 1) {
+      try {
+        if (DUCK_OTHER_AUDIO) {
+          clearTimeout(audioDuckTimer);
+          setAudioSessionType('transient');
+        }
+        const ctx = await ensureAudioRunning();
+        let totalSec = 0;
+        if (ctx) {
+          const t0 = ctx.currentTime + 0.02;
+          // Near-silent lead-in keeps the output awake without an audible click
+          const warm = ctx.createOscillator();
+          const warmGain = ctx.createGain();
+          warm.frequency.setValueAtTime(150, t0);
+          warmGain.gain.setValueAtTime(0.006, t0);
+          warm.connect(warmGain);
+          warmGain.connect(ctx.destination);
+          warm.start(t0);
+          warm.stop(t0 + CHIME_LEAD_IN_SEC + 0.05);
+
           for (let i = 0; i < times; i++) {
+            const start = t0 + CHIME_LEAD_IN_SEC + i * 0.32;
             const osc = ctx.createOscillator();
             const gain = ctx.createGain();
-            osc.type = 'sine';
-            osc.frequency.setValueAtTime(880, t0 + i * 0.25);
-            gain.gain.setValueAtTime(0.08, t0 + i * 0.25);
-            gain.gain.exponentialRampToValueAtTime(0.001, t0 + i * 0.25 + 0.22);
+            osc.type = 'triangle';   // richer than a sine, so it cuts through music and earbuds
+            osc.frequency.setValueAtTime(880, start);
+            gain.gain.setValueAtTime(0.0001, start);
+            gain.gain.linearRampToValueAtTime(CHIME_VOLUME, start + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.001, start + 0.28);
             osc.connect(gain);
             gain.connect(ctx.destination);
-            osc.start(t0 + i * 0.25);
-            osc.stop(t0 + i * 0.25 + 0.24);
+            osc.start(start);
+            osc.stop(start + 0.3);
           }
+          totalSec = CHIME_LEAD_IN_SEC + times * 0.32 + 0.1;
         }
-      } catch (e) {}
+        if (DUCK_OTHER_AUDIO) {
+          audioDuckTimer = setTimeout(() => setAudioSessionType('ambient'), Math.ceil(totalSec * 1000) + 350);
+        }
+      } catch (e) {
+        if (DUCK_OTHER_AUDIO) setAudioSessionType('ambient');
+      }
       if (navigator.vibrate) {
         navigator.vibrate(times > 1 ? [200, 100, 200, 100, 250] : [180, 80, 180]);
       }
+    }
+
+    function testBeep() {
+      unlockAudio();
+      playChime(1);
+      triggerScreenFlash('bg-sky-400');
     }
 
     function formatMMSS(sec) {
@@ -803,6 +870,13 @@
         btn.classList.replace('hover:bg-amber-400', 'hover:bg-sky-400');
       }
       updateSessionUI();
+    }
+
+    // Starts the count-up timer on the first data entry (kg, reps, note or set tick).
+    // Does nothing if it is already running, was paused manually, or already has elapsed time.
+    function autoStartSessionTimer() {
+      if (sessionRunning || sessionStartMs !== null || sessionElapsedBeforePause > 0) return;
+      toggleSessionTimer();
     }
 
     function resetSessionTimer() {
@@ -1003,9 +1077,11 @@
       const s = getSetData(exId, idx);
       s[field] = value;
       saveState();
+      autoStartSessionTimer();
     }
 
     function toggleSetDone(exId, idx, restSec, isFinalSet) {
+      autoStartSessionTimer();
       const s = getSetData(exId, idx);
       s.done = !s.done;
       saveState();
@@ -1163,6 +1239,10 @@
       const { setsCount, notesCount, subsCount } = getStatsSummary();
       const oneRmCount = Object.keys(state.oneRm || {}).length;
       let html = `
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl p-3 flex items-center justify-between gap-3">
+          <div class="text-xs text-slate-400"><span class="font-bold text-slate-200">Rest beep</span> &middot; plays over other audio. Test it with your earbuds in.</div>
+          <button onclick="testBeep()" class="tap-pop shrink-0 px-3 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-extrabold transition">Test beep</button>
+        </div>
         <div class="bg-slate-900 border border-amber-500/30 rounded-2xl p-4 space-y-3">
           <div class="flex items-start justify-between gap-2">
             <div>
